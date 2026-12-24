@@ -152,6 +152,45 @@ function say(text){
   const next=()=>{if(i>=parts.length)return;const u=new SpeechSynthesisUtterance(parts[i++]);if(v){u.voice=v;u.lang=v.lang}else u.lang='ru-RU';u.rate=.95;u.pitch=.85;u.onend=()=>setTimeout(next,200);u.onerror=()=>next();TTS.speak(u)};
   setTimeout(next,120);
 }
+/* ===== тайная роль: одна на партию, всегда у живого игрока ===== */
+const ROLES={
+  infected:{i:'🦠',n:'Заражённый',all:'Побеждает один, если попадёт в бункер: все остальные внутри погибают.',me:()=>'Никто об этом не знает. Попади в бункер — и он станет твоим.'},
+  courier:{i:'📦',n:'Тайный курьер',all:'Побеждает, если его изгонят голосованием.',me:()=>'Ты работаешь на маркетплейс, и тебе надо оформить возврат самого себя. Добейся, чтобы тебя изгнали голосованием. Мобилизация не считается. Не переигрывай, а то догадаются.'},
+  sabot:{i:'🔧',n:'Саботажник',all:'Побеждает один, если попадёт в бункер, а бункер не справится с угрозой. Внутри он тайно добавляет один голос «Не справятся».',me:()=>'Попади в бункер и сделай так, чтобы он не пережил угрозу. Если ты внутри, в финале к «Не справятся» тайно добавится ещё один голос, кроме твоего собственного.'},
+  lover:{i:'💘',n:'Тайно влюблённый',all:'Побеждает, если окажется по одну сторону двери со своей любовью: оба внутри или оба снаружи.',me:t=>`Твоя любовь — ${t}. Окажитесь по одну сторону двери: оба внутри или оба снаружи. Признаваться нельзя.`},
+  collector:{i:'💼',n:'Коллектор',all:'Побеждает, если сам попадёт в бункер, а его должник останется снаружи.',me:t=>`${t} не вернул(а) тебе долг. Попади в бункер, а должник пусть останется снаружи.`}
+};
+const roleOf=()=>G.role||{k:'infected',id:G.cands.findIndex(c=>c.infected)};
+const roleHTML=c=>{const r=G.role;if(!r)return c.infected?`<div class="secret"><b>🦠 Ты — Заражённый.</b> ${ROLES.infected.me()}</div>`:'';if(r.id!==c.id)return '';const R=ROLES[r.k];return `<div class="secret"><b>${R.i} Твоя тайная роль — ${R.n}.</b> ${esc(R.me(G.cands[r.t].name))} Никому не признавайся.</div>`};
+let rolesOpen=false;
+const rolesHTML=()=>`<details class="box" id="rl" ${rolesOpen?'open':''}><summary><h2>Тайные роли</h2></summary><p class="dim">В каждой партии у одного из игроков есть тайная роль. Какая и у кого, станет известно в эпилоге. Возможные роли:</p>${Object.values(ROLES).map(R=>`<div class="trait"><b>${R.i} ${R.n}</b><span>${R.all}</span></div>`).join('')}</details>`;
+/* итог партии: ok — бункер выстоял, solo — победил только обладатель роли, extra — он победил вдобавок к общему исходу */
+function outcome(){
+  const r=roleOf(),c=G.cands[r.id],T=G.cands[r.t],inn=!c.out;
+  const no=G.surv.no+(r.k==='sabot'&&inn?1:0);let ok=G.surv.yes>no,solo=false,extra=false;
+  if(r.k==='infected'){if(inn){ok=false;solo=true}}
+  else if(r.k==='sabot')solo=inn&&!ok;
+  else if(r.k==='courier')extra=c.out&&!c.mobilized;
+  else if(r.k==='lover')extra=c.out===T.out;
+  else extra=inn&&T.out;
+  return{r,c,T,inn,ok,solo,extra};
+}
+function epilogueText({r,c,T,inn,ok,solo,extra}){
+  const names=listNames(active()),n=c.name;let t;
+  if(r.k==='infected'&&inn)t=`Через месяц в бункере кто-то начал странно кашлять. Никто не обратил внимания. Через два месяца бункер на ${W.pers[G.seats]} стал бункером на одного. Заражённый с самого начала — ${n}. Теперь всё здесь принадлежит ему: и консервы, и тишина. Маркетплейс прислал уведомление: «Ваш отзыв очень важен для нас».`;
+  else if(solo)t=`Ночью в генераторной щёлкнул кусачками саботажник. Утром не работало уже ничего. Угроза оказалась сильнее, и помог ей ${n}. В инструкции к бункеру нашлась приписка его почерком: «Гарантия не распространяется».`;
+  else if(ok)t=`Два года спустя гермодверь открылась. На поверхность вышли ${names} — живые, злые и очень уставшие друг от друга. Небо снова голубое. Первое, что они увидели, — курьера: «Ваш заказ: бункер на ${W.num[G.cands.length]} персон. Распишитесь».`;
+  else t='Угроза оказалась сильнее. Бункер затих. Где-то наверху ветер гоняет купон «минус десять процентов на следующий апокалипсис».';
+  if(!solo)t+=' '+{
+    infected:`А заражённый — ${n} — в бункер так и не попал. ${ok?'Дверь закрыли очень вовремя.':'Жаль, это уже неважно.'}`,
+    courier:extra?`Тем временем снаружи ${n} снимает маску и надевает фирменную жилетку. Тайный курьер! Возврат оформлен, премия начислена. Вы сами за это проголосовали.`:`А тайным курьером был(а) ${n}. Возврат оформить не удалось: ${c.mobilized?'военкомат забрал раньше покупателей':'изгонять почему-то никто не стал'}.`,
+    sabot:`А саботажником был(а) ${n}. ${inn?'Провода перерезаны, но бункер починили изолентой.':'Кусачки остались снаружи вместе с хозяином.'}`,
+    lover:extra?`И только теперь ${n} решается сказать: «${T.name}, это была любовь с первого раунда». ${inn?(ok?'Два года в одном бункере, а признание — у выхода.':'Бункер гаснет, зато они вдвоём.'):'Конец света, зелёный закат, и они вдвоём за дверью. Романтика.'}`:`А ${n} так и не признался(ась) в любви. ${T.name} — по другую сторону двери. Толщина двери — сорок сантиметров.`,
+    collector:extra?`А ${n} достаёт из кармана расписку и аккуратно её рвёт. Должник, ${T.name}, остаётся за дверью. Коллектор закрывает дело: взыскано с процентами.`:`А коллектором был(а) ${n}. Долг взыскать не вышло: ${T.out?'сам(а) за дверью':T.name+' внутри, живёт и не платит'}.`
+  }[r.k];
+  return t;
+}
+
 const active=()=>G.cands.filter(c=>!c.out);
 const humans=()=>G.cands.filter(c=>!c.npc);
 function newGame(names){
@@ -171,11 +210,12 @@ function newGame(names){
   names.forEach((n,i)=>c.push({id:i,name:n,npc:false,card:mk(),rev:{},out:false,goal:goals[i],seen:false}));
   c.push({id:c.length,name:npcN[0],npc:true,card:mk(),rev:{},out:false});
   c.push({id:c.length,name:npcN[1],npc:true,card:mk(),rev:{},out:false});
-  const inf=rnd(c.length);c[inf].infected=true;
+  const rk=pick(Object.keys(ROLES)),ri=rnd(names.length),rt=pick(names.map((_,i)=>i).filter(i=>i!==ri));
+  if(rk==='infected')c[ri].infected=true;
   const evPool=shuffle(['mob','shop','exam','poo','mom',...TWISTS.map((_,i)=>i)]),evN=3+rnd(3),evs=evPool.slice(0,evN),evR=shuffle([2,3,4,5,6,7,8]).slice(0,evN),tw={};
   let mobRound=null,shopRound=null,examRound=null,pooRound=null,momRound=null;
   evs.forEach((e,i)=>{const r=evR[i];if(e==='mob')mobRound=r;else if(e==='shop')shopRound=r;else if(e==='exam')examRound=r;else if(e==='poo')pooRound=r;else if(e==='mom')momRound=r;else tw[r]=e});
-  G={seats:c.length-4,voteRounds:VOTE_ROUNDS.slice(),mobRound,mob:null,shopRound,shop:null,examRound,exam:null,pooRound,poo:null,momRound,mom:null,mods:{},phase:'intro',did:{},exiled:null,surv:{},round:0,cands:c,bunker:shuffle(BUNKER).slice(0,ROUNDS),events:shuffle(EVENTS).slice(0,ROUNDS),twists:tw,twistText:{},lost:[],threat:pick(THREATS),npcLines:{},log:[],vote:null,goalsDone:{}};
+  G={seats:c.length-4,voteRounds:VOTE_ROUNDS.slice(),mobRound,mob:null,shopRound,shop:null,examRound,exam:null,pooRound,poo:null,momRound,mom:null,mods:{},phase:'intro',did:{},exiled:null,surv:{},role:{k:rk,id:ri,t:rt},round:0,cands:c,bunker:shuffle(BUNKER).slice(0,ROUNDS),events:shuffle(EVENTS).slice(0,ROUNDS),twists:tw,twistText:{},lost:[],threat:pick(THREATS),npcLines:{},log:[],vote:null,goalsDone:{}};
 }
 function startRound(r){
   G.round=r;G.phase='round';G.did={};G.vote=null;
@@ -523,6 +563,7 @@ async function recv(topic,d){
 function hello(){if(N.key&&!N.host)send('a',{t:'hi',u:N.uid,v:V?V.v:0,act:N.pend[0]})}
 function clientRecv(o){
   const was=hostLost();N.hostAt=Date.now();
+  if(o.t==='gone'){roomGone();return}
   if(o.t==='view'&&(!V||o.view.v>V.v||o.view.ack>(V.ack||0))){
     if(V&&o.view.v<V.v)return;
     V=o.view;G=V.G;
@@ -567,6 +608,7 @@ function viewFor(u){
     ['twists','mobRound','shopRound','examRound','pooRound','momRound'].forEach(k=>delete g[k]);
     g.events=g.events.slice(0,r);g.bunker=g.bunker.slice(0,r);
     if(g.phase!=='final')delete g.threat;
+    if(g.role&&g.role.id!==me)g.role={hid:1,id:-1};
   }
   EV.forEach(k=>{if(g[k]&&g[k].j){const j=g[k].j;g[k].n=Object.keys(j).length;g[k].my=j[me];delete g[k].j}});
   if(g.vote){const q=S.G.vote;g.vote={targets:q.targets,voters:q.voters,again:q.again,plus:q.plus,voted:Object.keys(q.ballots).map(Number),my:q.ballots[me],tally:g.phase==='voteres'?tally():null}}
@@ -651,13 +693,16 @@ function spWhy(c){
   if(n===5)return p==='voteres'&&leaders(G.vote.tally||tally()).length>1?'':'доступно при ничьей';
   if(p!=='round')return 'доступно во время раунда';
   if((n===2||n===6)&&c.out)return 'изгнанные не меняются картами';
+  if(!spTargets(c).length)return 'сейчас не на ком применить';
   return '';
 }
 function spTargets(c){
   const n=spNo(c);
   if(n===5)return leaders(G.vote.tally||tally());
-  if(n===4)return G.cands.filter(x=>x.npc&&!x.out).map(x=>x.id);
-  if(n===2||n===3||n===6)return G.cands.filter(x=>!x.npc&&!x.out&&x.id!==c.id).map(x=>x.id);
+  const hid=x=>KEYS.some(k=>k!=='special'&&!x.rev[k]);
+  if(n===4)return G.cands.filter(x=>x.npc&&!x.out&&hid(x)).map(x=>x.id);
+  if(n===3)return G.cands.filter(x=>!x.npc&&!x.out&&x.id!==c.id&&hid(x)).map(x=>x.id);
+  if(n===2||n===6)return G.cands.filter(x=>!x.npc&&!x.out&&x.id!==c.id).map(x=>x.id);
   return null;
 }
 function useSpecial(me,{t,key}){
@@ -705,16 +750,33 @@ function render(){
   if(sig!==shownPhase){shownPhase=sig;closeOv();scrollTo(0,0)}
 }
 function renderHome(){
-  tag('Онлайн');shownPhase='';const last=LS.get('bk_last');
+  tag('Онлайн');shownPhase='';
+  const mineR=myRooms(),lst=LS.get('bk_last'),last=lst&&!mineR.some(r=>r.code===lst)?lst:null;
   app.innerHTML=`<div class="box"><h2>Играем каждый со своего телефона</h2><p class="dim">Один создаёт комнату и кидает ссылку, остальные заходят. Нужно от 4 до 6 игроков. Обсуждать лучше вживую или в общем звонке.</p>
   <label class="small dim" for="nm">Ваше имя</label><input type="text" id="nm" maxlength="20" autocomplete="off" value="${esc(LS.get('bk_name')||'')}">
   <div class="row" style="margin-top:14px"><button class="btn go" id="mk">Создать комнату</button></div></div>
   <div class="box"><h2 style="font-size:22px">Есть код комнаты?</h2><div class="row" style="margin-top:12px"><input type="text" id="cd" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Код" aria-label="Код комнаты" style="width:9em;text-transform:uppercase"><button class="btn" id="go">Войти</button></div></div>
-  ${last?`<div class="box"><p style="margin-top:0">Последняя комната: <b>${esc(last)}</b></p><button class="btn" id="bk">Вернуться</button></div>`:''}`;
+  ${mineR.length?`<div class="box"><h2 style="font-size:22px">Мои комнаты</h2>${mineR.map(r=>`<div class="pl" style="flex-wrap:wrap"><b style="flex:1 1 12em">${esc(r.code)} <span class="dim small" style="font-weight:400">${roomState(r)}</span><br><span class="dim small" style="font-weight:400">${r.P.map(p=>esc(p.name)).join(', ')}</span></b><button class="btn small" data-room="${esc(r.code)}">Вернуться</button><button class="btn small" data-del="${esc(r.code)}">Удалить</button></div>`).join('')}${mineR.length>1?'<div class="row" style="margin-top:14px"><button class="btn small red" id="delAll">Удалить все</button></div>':''}</div>`:''}
+  ${last?`<div class="box"><p style="margin-top:0">Вы играли в комнате <b>${esc(last)}</b></p><div class="row"><button class="btn" id="bk">Вернуться</button><button class="btn" id="fg">Убрать из списка</button></div></div>`:''}`;
   const nm=()=>{const n=$('nm').value.trim();if(n)LS.set('bk_name',n);return n};
   $('mk').onclick=()=>{const n=nm();if(!n){$('nm').focus();return}createRoom(n)};
   $('go').onclick=()=>{nm();const c=normCode($('cd').value);if(c)enter(c);else $('cd').focus()};
   if($('bk'))$('bk').onclick=()=>{nm();enter(last)};
+  if($('fg'))$('fg').onclick=()=>{LS.del('bk_last');render()};
+  app.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>{nm();enter(b.dataset.room)});
+  app.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>ask('Удалить комнату '+esc(b.dataset.del)+'?','Партия пропадёт у всех игроков, вернуть её нельзя.','Удалить',()=>{dropRoom(b.dataset.del);render()},'red'));
+  if($('delAll'))$('delAll').onclick=()=>ask('Удалить все комнаты?','Все партии, которые вы вели, пропадут. Вернуть их нельзя.','Удалить все',()=>{myRooms().forEach(r=>dropRoom(r.code));render()},'red');
+}
+function myRooms(){
+  const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('bk_host_')){const r=LS.get(k);if(r&&r.code&&r.P&&r.host===N.uid)a.push(r)}}}catch(e){}
+  return a.sort((x,y)=>y.v-x.v);
+}
+const roomState=r=>{const p=r.G&&r.G.phase,d=new Date(r.v).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});return (!p?'игра не начата':p==='epilogue'?'доиграна':p==='final'?'финал':r.G.round?'не доиграна, раунд '+r.G.round:'не доиграна, начало')+' · '+d};
+function dropRoom(code){LS.del('bk_host_'+code);if(LS.get('bk_last')===code)LS.del('bk_last')}
+function roomGone(){
+  N.links.forEach(l=>l.close());if(LS.get('bk_last')===N.code)LS.del('bk_last');
+  N.code='';N.links=[];N.pend=[];V=G=null;history.replaceState(null,'',location.pathname+location.search);closeOv();netDot();render();
+  app.insertAdjacentHTML('afterbegin','<div class="warn">Ведущий закрыл комнату.</div>');
 }
 function renderWait(){
   tag('Комната '+N.code);const long=Date.now()-N.start>12000;
@@ -750,7 +812,7 @@ function mineHTML(canRev){
   return `<details class="box mine" id="mine" ${mineOpen?'open':''}><summary><h2>Моя карточка: ${esc(c.name)}</h2></summary>${KEYS.filter(k=>k!=='special').map(k=>`<div class="trait"><b>${LBL[k]}</b><span>${esc(c.card[k])}</span>${c.rev[k]?'<span class="ok small">видят все</span>':canRev&&!c.out?`<button class="btn small" data-rev="${k}">Раскрыть</button>`:'<span class="dim small">скрыто</span>'}</div>`).join('')}
   <div class="bcard"><b>Особое условие:</b> ${esc(c.card.special)}<div class="row" style="margin-top:10px">${why?`<span class="dim small">${esc(why[0].toUpperCase()+why.slice(1))}.</span>`:'<button class="btn small go" data-sp="1">Применить</button>'}</div></div>
   <div class="secret"><b>Тайное задание:</b> ${esc(c.goal)}</div>
-  ${c.infected?'<div class="secret"><b>🦠 Ты заражён(а).</b> Никто об этом не знает. Попади в бункер — и он станет твоим. Никому не признавайся.</div>':''}
+  ${roleHTML(c)}
   <p class="dim small">Эту карточку видите только вы. Нажмите на заголовок, чтобы спрятать её от соседей.</p></details>`;
 }
 function boardHTML(){
@@ -761,7 +823,7 @@ let logOpen=false;
 function renderDeal(){
   tag('Раздача');const left=humans().filter(c=>!c.seen);mineOpen=true;
   app.innerHTML=`${mineHTML(false)}<div class="row" style="margin-top:16px">${me().seen?'<span class="ok">✓ Вы готовы.</span>':hb('seen','Я прочитал(а)')}</div>
-  <p class="dim">${left.length?'Ещё читают: '+left.map(c=>esc(c.name)).join(', '):'Все готовы.'}</p>${hostBox(hb('r1',left.length?'Начать, не дожидаясь всех':'Раунд 1',left.length?'':'go'))}`;
+  <p class="dim">${left.length?'Ещё читают: '+left.map(c=>esc(c.name)).join(', '):'Все готовы.'}</p>${hostBox(hb('r1',left.length?'Начать, не дожидаясь всех':'Раунд 1',left.length?'':'go'))}${rolesHTML()}`;
 }
 function eventHTML(k){
   let h={mob:mobHTML,shop:shopHTML,exam:examHTML,poo:pooHTML,mom:momHTML}[k]();const m=G[k];
@@ -791,7 +853,7 @@ function renderRound(){
   ${mineHTML(true)}
   ${hostBox(ev?'<span class="dim">Сначала решите внезапное событие выше.</span>':isVote?hb('tovote','К голосованию','red'):hb('next',r>=ROUNDS?'К финалу':'Раунд '+(r+1),'go',r))}
   ${boardHTML()}
-  <div class="box"><h2 style="font-size:22px">Что известно о бункере</h2><ol style="margin:8px 0 0;padding-left:22px">${parts}</ol></div>${logHTML()}`;
+  <div class="box"><h2 style="font-size:22px">Что известно о бункере</h2><ol style="margin:8px 0 0;padding-left:22px">${parts}</ol></div>${logHTML()}${rolesHTML()}`;
 }
 function renderVote(){
   const v=G.vote,m=V.me;tag(v.again?'Переголосование':'Голосование');
@@ -824,16 +886,13 @@ function renderFinal(){
   <div class="box"><h2 style="font-size:22px">Бункер</h2><ol style="margin:8px 0 0;padding-left:22px">${G.bunker.map((b,i)=>`<li style="${G.lost.includes(i)?'text-decoration:line-through;opacity:.5':''}">${esc(b)}</li>`).join('')}</ol></div>`;
 }
 function renderEpilogue(){
-  tag('Эпилог');const in_=active(),inf=G.cands.find(c=>c.infected),infIn=!inf.out,ok=G.surv.yes>G.surv.no;let t;
-  if(infIn)t=`Через месяц у ${inf.name} начался странный кашель. Никто не обратил внимания. Через два месяца бункер на ${W.pers[G.seats]} стал склепом на ${W.pers[G.seats]}. ${inf.name} был заражён с самого начала. Маркетплейс прислал уведомление: «Ваш отзыв очень важен для нас».`;
-  else if(ok)t=`Два года спустя гермодверь открылась. ${in_.map(c=>c.name).join(', ').replace(/, ([^,]*)$/,' и $1')} вышли на поверхность — живые, злые и очень уставшие друг от друга. Небо снова голубое. Первое, что они увидели, — курьера: «Ваш заказ: бункер на ${W.num[G.cands.length]} персон. Распишитесь». А заражённым, к слову, был ${inf.name}${inf.npc?' — его выгнали, и правильно сделали':' — и его вовремя выставили за дверь'}.`;
-  else t=`Угроза оказалась сильнее. Бункер затих. Где-то наверху ветер гоняет купон «минус десять процентов на следующий апокалипсис». Хорошая новость: заражённый, ${inf.name}, в бункер не попал. Плохая: это уже неважно.`;
-  const mz=G.cands.find(c=>c.mobilized);if(mz)t+=` P.S. ${mz.name} вернулся с периметра через два года — с медалью, обмороженными ушами и без бункера.`;
-  sayTexts.ep=t;const win=!infIn&&ok;
-  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>${win?'Человечество выжило':'Конец'}</h2>${sayBtn('ep')}</div><p class="story">${esc(t)}</p><p><b>${win?'Победа: '+esc(listNames(in_)):'Победителей нет. Только выводы.'}</b></p></div>
+  tag('Эпилог');const in_=active(),o=outcome(),R=ROLES[o.r.k];let t=epilogueText(o);
+  const mz=G.cands.find(c=>c.mobilized);if(mz)t+=` P.S. ${mz.name} возвращается с периметра через два года — с медалью, обмороженными ушами и без бункера.`;
+  sayTexts.ep=t;const win=o.ok,roleWin=o.solo||o.extra;
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>${win?'Человечество выжило':o.solo?'Бункер захвачен':'Конец'}</h2>${sayBtn('ep')}</div><p class="story">${esc(t)}</p>${win?`<p><b>Победа бункера: ${esc(listNames(in_))}</b></p>`:roleWin?'':'<p><b>Победителей нет. Только выводы.</b></p>'}<div class="secret"><b>${R.i} Тайная роль — ${R.n}: ${esc(o.c.name)}.</b> ${roleWin?`<span class="ok">${o.solo?'Побеждает в одиночку!':'Личная победа!'}</span>`:'Не справился(ась).'}${o.r.k==='sabot'&&o.inn?` <span class="dim">Голоса с учётом саботажа: ${G.surv.yes} против ${G.surv.no+1}.</span>`:''}</div></div>
   <div class="box"><h2 style="font-size:22px">Тайные задания</h2><p class="dim">Каждый признаётся честно: выполнил или нет.</p>${humans().map(c=>`<div class="trait"><b>${esc(c.name)}</b><span>${esc(c.goal)} <br>${c.id===V.me?hb('goal',G.goalsDone[c.id]?'✓ выполнено':'Отметить выполненным','small'):G.goalsDone[c.id]?'<span class="ok">✓ выполнено</span>':'<span class="dim">не выполнено</span>'}</span></div>`).join('')}</div>
   ${hostBox(hb('again','Сыграть ещё раз')+hb('lobby','Вернуться в комнату',''))}
-  <div class="box"><h2 style="font-size:22px">Все карточки</h2><div class="grid2">${G.cands.map(c=>`<div class="pc"><h3>${esc(c.name)}${c.npc?'<span class="npcb">NPC</span>':''}${c.infected?' 🦠':''}</h3>${KEYS.map(k=>chip(c,k)).join('')}</div>`).join('')}</div></div>`;
+  <div class="box"><h2 style="font-size:22px">Все карточки</h2><div class="grid2">${G.cands.map(c=>`<div class="pc"><h3>${esc(c.name)}${c.npc?'<span class="npcb">NPC</span>':''}${c.id===o.r.id?' '+R.i:''}</h3>${KEYS.map(k=>chip(c,k)).join('')}</div>`).join('')}</div></div>`;
 }
 
 /* ===== окна и нажатия ===== */
@@ -847,6 +906,14 @@ function choose(title,opts,fn){
   $('ov').classList.add('on');$('no').onclick=closeOv;
   $('ovBody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{closeOv();fn(opts[+b.dataset.o][1])});
 }
+$('leaveBtn').onclick=()=>{
+  if(!N.host)return leave();
+  leave();$('no').insertAdjacentHTML('beforebegin','<button class="btn" id="kill">Удалить комнату</button>');
+  $('kill').onclick=()=>ask('Удалить комнату '+esc(N.code)+'?','Партия закончится у всех игроков, вернуть её нельзя.','Удалить',async()=>{
+    const code=N.code;N.host=false;S=null;await send('b',{t:'gone'});await new Promise(r=>setTimeout(r,500));
+    dropRoom(code);history.replaceState(null,'',location.pathname+location.search);location.reload();
+  },'red');
+};
 function specialUI(){
   const c=me(),n=spNo(c),ts=spTargets(c),nm=ts&&ts.map(i=>[G.cands[i].name,i]);
   if(!ts)return ask('Применить особое условие?',esc(c.card.special)+'. Сработает один раз, увидят все.','Применить',()=>act('sp',{}));
@@ -855,7 +922,7 @@ function specialUI(){
     const T=G.cands[t];choose('Какую карту раскрыть?',KEYS.filter(k=>k!=='special'&&!T.rev[k]).map(k=>[LBL[k],k]),key=>act('sp',{t,key}));
   });
 }
-document.addEventListener('toggle',e=>{if(e.target.id==='mine')mineOpen=e.target.open;if(e.target.id==='lg')logOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='mine')mineOpen=e.target.open;if(e.target.id==='lg')logOpen=e.target.open;if(e.target.id==='rl')rolesOpen=e.target.open},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(d.say)return say(sayTexts[d.say]||'');
@@ -876,7 +943,7 @@ $('voiceBtn').onclick=()=>{
   if($('vsel'))$('vsel').onchange=e=>{try{localStorage.setItem('bk_voice',e.target.value)}catch(x){}};
   $('tst').onclick=()=>say('Внимание. Говорит бункер. Проверка связи.');
 };
-$('leaveBtn').onclick=()=>ask('Выйти из комнаты?',N.host?'Вы ведущий: пока вас нет, игра у всех стоит. Вернуться можно с этого же устройства по кнопке на главной.':'Вернуться можно по той же ссылке.','Выйти',async()=>{
+const leave=()=>ask('Выйти из комнаты?',N.host?'Вы ведущий: пока вас нет, игра у всех стоит. Вернуться можно с этого же устройства по кнопке на главной.':'Вернуться можно по той же ссылке.','Выйти',async()=>{
   if(!N.host&&V&&V.phase==='lobby'){act('exit');await new Promise(r=>setTimeout(r,400))}
   N.links.forEach(l=>l.close());history.replaceState(null,'',location.pathname+location.search);location.reload();
 },'red');
