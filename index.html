@@ -160,10 +160,52 @@ const ROLES={
   lover:{i:'💘',n:'Тайно влюблённый',all:'Побеждает, если окажется по одну сторону двери со своей любовью: оба внутри или оба снаружи.',me:t=>`Твоя любовь — ${t}. Окажитесь по одну сторону двери: оба внутри или оба снаружи. Признаваться нельзя.`},
   collector:{i:'💼',n:'Коллектор',all:'Побеждает, если сам попадёт в бункер, а его должник останется снаружи.',me:t=>`${t} не вернул(а) тебе долг. Попади в бункер, а должник пусть останется снаружи.`}
 };
+const PERK={
+  courier:{n:'Накрутка отзывов',all:'один раз тайно добавляет голос против себя',me:()=>'Один раз тайно добавь лишний голос против себя в ближайшем голосовании. Никто не узнает, откуда он взялся.'},
+  sabot:{n:'Диверсия',all:'один раз анонимно ломает открытую часть бункера',me:()=>'Один раз сломай любую открытую часть бункера. Все узнают, что была диверсия, но не узнают чья.'},
+  lover:{n:'Ангел-хранитель',all:'один раз тайно меняет на один число голосов у себя или у своей любви',me:t=>`Один раз в ближайшем голосовании тайно убери один голос против своей любви (${t}), убери один голос против себя или, наоборот, добавь один голос против своей любви.`},
+  collector:{n:'Досье',all:'видит все карты должника и один раз анонимно раскрывает одну из них',me:t=>`Ты видишь все карты: ${t}. Один раз можешь анонимно слить одну из них всем по рации.`}
+};
+const hidKeys=c=>KEYS.filter(k=>k!=='special'&&!c.rev[k]);
+/* '' — способность можно применить сейчас, иначе причина */
+function perkWhy(){
+  const r=G.role,c=G.cands[r.id],T=G.cands[r.t],p=G.phase;
+  if(r.used)return 'Способность уже использована';
+  if(r.k==='courier')return c.out?'Вы уже за дверью':p==='round'||p==='vote'?'':'Доступно в раунде и во время голосования';
+  if(r.k==='lover')return p!=='round'&&p!=='vote'?'Доступно в раунде и во время голосования':c.out&&T.out?'Вы уже вместе за дверью':'';
+  if(p!=='round')return 'Доступно во время раунда';
+  if(r.k==='sabot')return perkOpts().length?'':'Ломать больше нечего';
+  return T.out?'Должник уже за дверью':perkOpts().length?'':'Все карты должника уже раскрыты';
+}
+function perkOpts(){
+  const r=G.role,c=G.cands[r.id],T=G.cands[r.t];
+  if(r.k==='courier')return [['Добавить голос против себя',0]];
+  if(r.k==='lover')return [].concat(T.out?[]:[[`Убрать голос против: ${T.name}`,0]],c.out?[]:[['Убрать голос против себя',1]],T.out?[]:[[`Добавить голос против: ${T.name}`,2]]);
+  if(r.k==='sabot')return G.bunker.slice(0,G.round).map((b,i)=>[b,i]).filter(([b,i])=>!G.lost.includes(i));
+  return hidKeys(T).map(k=>[LBL[k]+(G.dos||T.card)[k].replace(/^/,': '),k]);
+}
+function usePerk(me,x){
+  const r=G.role;if(!r||r.id!==me||!PERK[r.k]||perkWhy())return;
+  const o=perkOpts().find(o=>o[1]===x);if(!o)return;
+  const T=G.cands[r.t];G.sec=G.sec||{};G.anon=G.anon||[];
+  const vote=(i,d)=>G.sec[i]=(G.sec[i]||0)+d;
+  if(r.k==='courier')vote(me,1);
+  else if(r.k==='lover')vote(x===1?me:r.t,x===2?1:-1);
+  else{
+    let s;
+    if(r.k==='sabot'){G.lost.push(x);s=`🔧 ДИВЕРСИЯ! Кто-то из своих вывел из строя часть бункера: «${o[0]}» Больше этого нет. Кто это сделал — неизвестно.`}
+    else{T.rev[x]=true;s=`💼 АНОНИМНЫЙ СЛИВ. Рация хрипит чужим голосом: «${T.name}. ${LBL[x]}: ${T.card[x]}». Карта раскрыта для всех.`}
+    G.anon.push({r:G.round,s});G.log.push(`Раунд ${G.round}: ${s}`);
+  }
+  r.used=true;r.did=`раунд ${G.round}, ${r.k==='sabot'?'сломано: '+o[0].replace(/\.$/,''):r.k==='collector'?'слита карта «'+LBL[x]+'», '+T.name:o[0].toLowerCase().replace(T.name.toLowerCase(),T.name)}`;
+}
+const perkHTML=()=>{const r=G.role,P=PERK[r.k];if(!P)return '';const T=G.cands[r.t],w=perkWhy();
+  return `<div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--red)"><b>Тайная способность — ${P.n}.</b> ${esc(P.me(T.name))}${G.dos?`<details id="ds" ${dosOpen?'open':''} style="margin-top:8px"><summary><b>Досье: ${esc(T.name)}</b></summary>${KEYS.map(k=>`<div class="trait"><b>${LBL[k]}</b><span>${esc(G.dos[k])}${T.rev[k]?' <span class="ok small">(видят все)</span>':''}</span></div>`).join('')}</details>`:''}<div class="row" style="margin-top:10px">${w?`<span class="dim small">${w}${r.did?': '+esc(r.did):''}.</span>`:'<button class="btn small red" data-perk="1">Применить тайно</button>'}</div></div>`};
+let dosOpen=false;
 const roleOf=()=>G.role||{k:'infected',id:G.cands.findIndex(c=>c.infected)};
-const roleHTML=c=>{const r=G.role;if(!r)return c.infected?`<div class="secret"><b>🦠 Ты — Заражённый.</b> ${ROLES.infected.me()}</div>`:'';if(r.id!==c.id)return '';const R=ROLES[r.k];return `<div class="secret"><b>${R.i} Твоя тайная роль — ${R.n}.</b> ${esc(R.me(G.cands[r.t].name))} Никому не признавайся.</div>`};
+const roleHTML=c=>{const r=G.role;if(!r)return c.infected?`<div class="secret"><b>🦠 Ты — Заражённый.</b> ${ROLES.infected.me()}</div>`:'';if(r.id!==c.id)return '';const R=ROLES[r.k];return `<div class="secret"><b>${R.i} Твоя тайная роль — ${R.n}.</b> ${esc(R.me(G.cands[r.t].name))} Никому не признавайся.${perkHTML()}</div>`};
 let rolesOpen=false;
-const rolesHTML=()=>`<details class="box" id="rl" ${rolesOpen?'open':''}><summary><h2>Тайные роли</h2></summary><p class="dim">В каждой партии у одного из игроков есть тайная роль. Какая и у кого, станет известно в эпилоге. Возможные роли:</p>${Object.values(ROLES).map(R=>`<div class="trait"><b>${R.i} ${R.n}</b><span>${R.all}</span></div>`).join('')}</details>`;
+const rolesHTML=()=>`<details class="box" id="rl" ${rolesOpen?'open':''}><summary><h2>Тайные роли</h2></summary><p class="dim">В каждой партии у одного из игроков есть тайная роль. Какая и у кого, станет известно в эпилоге. Возможные роли:</p>${Object.entries(ROLES).map(([k,R])=>`<div class="trait"><b>${R.i} ${R.n}</b><span>${R.all}${PERK[k]?`<br><span class="dim">«${PERK[k].n}»: ${PERK[k].all}.</span>`:''}</span></div>`).join('')}</details>`;
 /* итог партии: ok — бункер выстоял, solo — победил только обладатель роли, extra — он победил вдобавок к общему исходу */
 function outcome(){
   const r=roleOf(),c=G.cands[r.id],T=G.cands[r.t],inn=!c.out;
@@ -468,6 +510,7 @@ function startVote(targets,again){
 function tally(){
   const v=G.vote&&G.vote.ballots?G.vote:S.G.vote,t={};v.targets.forEach(id=>t[id]=0);
   Object.values(v.ballots).forEach(id=>t[id]++);
+  Object.entries((S?S.G:G).sec||{}).forEach(([id,a])=>{if(id in t)t[id]=Math.max(0,t[id]+a)});
   if(v.dbl!==undefined&&v.ballots[v.dbl]!==undefined)t[v.ballots[v.dbl]]++;
   Object.entries(v.plus||{}).forEach(([id,a])=>{if(id in t)t[id]+=a});
   Object.entries(v.adj).forEach(([id,a])=>{if(id in t)t[id]=Math.max(0,t[id]+a)});
@@ -475,7 +518,7 @@ function tally(){
 }
 const leaders=t=>{const m=Math.max(...Object.values(t));return Object.keys(t).filter(i=>t[i]===m).map(Number)};
 function exile(id){
-  const c=G.cands[id];c.out=true;c.outRound=G.round;G.mods={};
+  const c=G.cands[id];c.out=true;c.outRound=G.round;G.mods={};G.sec={};
   const line=(c.npc?pick(NPCOUT):pick(HUMOUT)).split('{n}').join(c.name);
   if(c.npc)KEYS.forEach(k=>c.rev[k]=true);
   G.log.push(`Раунд ${G.round}: ${line}`);G.exiled={id,line};G.phase='exile';
@@ -608,6 +651,7 @@ function viewFor(u){
     ['twists','mobRound','shopRound','examRound','pooRound','momRound'].forEach(k=>delete g[k]);
     g.events=g.events.slice(0,r);g.bunker=g.bunker.slice(0,r);
     if(g.phase!=='final')delete g.threat;
+    delete g.sec;if(g.role&&g.role.id===me&&g.role.k==='collector')g.dos=S.G.cands[g.role.t].card;
     if(g.role&&g.role.id!==me)g.role={hid:1,id:-1};
   }
   EV.forEach(k=>{if(g[k]&&g[k].j){const j=g[k].j;g[k].n=Object.keys(j).length;g[k].my=j[me];delete g[k].j}});
@@ -644,6 +688,7 @@ function doAct(u,k,x){
   else if(k==='rev'){if(need('round')&&!c.out&&KEYS.includes(x)&&x!=='special'&&!c.rev[x]){c.rev[x]=true;G.did[me]=1;G.log.push(`Раунд ${G.round}: ${c.name} раскрывает «${LBL[x]}» — ${c.card[x]}.`)}}
   else if(k==='ev'){if(need('round')&&ev&&ev===x.e)evChoice(ev,me,x.c)}
   else if(k==='vote'){const v=G.vote;if(need('vote')&&v.voters.includes(me)&&!(me in v.ballots)&&v.targets.includes(x)&&x!==me){v.ballots[me]=x;if(v.voters.every(i=>i in v.ballots))G.phase='voteres'}}
+  else if(k==='perk')usePerk(me,x);
   else if(k==='sp')useSpecial(me,x||{});
   else if(k==='surv'){if(need('final'))G.surv[me]=!!x}
   else if(k==='goal'){if(need('epilogue'))G.goalsDone[me]=!G.goalsDone[me]}
@@ -847,6 +892,7 @@ function renderRound(){
   <p class="story" style="margin-top:12px">${esc(G.events[r-1])}</p>
   ${tw?`<div class="secret" style="font-size:17px"><b>⚠️ Внезапно!</b> ${esc(tw)}</div>`:''}
   ${EV.filter(k=>G[k]&&G[k].r===r).map(eventHTML).join('')}
+  ${(G.anon||[]).filter(a=>a.r===r).map(a=>`<div class="secret" style="font-size:17px">${esc(a.s)}</div>`).join('')}
   ${(G.npcLines[r]||[]).map(l=>`<div class="npcline">${esc(l)}</div>`).join('')}
   <p style="margin-top:14px"><b>Задание раунда:</b> ${task} ${isVote?'<b style="color:var(--red)">В конце раунда — голосование.</b>':'<span class="dim">Голосования в этом раунде нет.</span>'}</p>
   <p class="${left.length?'dim':'ok'}">${left.length?'Ещё не раскрылись: '+namesOf(left):'Все раскрылись.'}</p>${me().out?'<p class="dim">Вы за дверью: карты больше не раскрываете, но голосуете.</p>':''}</div>
@@ -860,7 +906,7 @@ function renderVote(){
   const wait=v.voters.filter(i=>!v.voted.includes(i)),can=v.voters.includes(m)&&!v.voted.includes(m);
   app.innerHTML=`<div class="box"><h2>${v.again?'Переголосование':'Тайное голосование'}</h2><p class="dim">${v.again?'Ничья! Дайте кандидатам последнее слово, 30 секунд. ':''}Голосуют все игроки, включая изгнанных.</p>
   ${can?`<h3>Кого изгнать?</h3><div class="vt">${v.targets.filter(t=>t!==m).map(t=>`<button class="btn" data-vote="${t}">${esc(G.cands[t].name)}</button>`).join('')}</div>`:v.voted.includes(m)?`<p class="ok">✓ Ваш голос принят: ${esc(G.cands[v.my].name)}.</p>`:'<p class="dim">В этом голосовании вы не голосуете.</p>'}
-  <p class="dim">Проголосовали: ${v.voted.length} из ${v.voters.length}.${wait.length?' Ждём: '+namesOf(wait)+'.':''}</p></div>${isHost()?hostBox(hb('endvote','Завершить, не дожидаясь всех','red')):''}${boardHTML()}`;
+  <p class="dim">Проголосовали: ${v.voted.length} из ${v.voters.length}.${wait.length?' Ждём: '+namesOf(wait)+'.':''}</p></div>${isHost()?hostBox(hb('endvote','Завершить, не дожидаясь всех','red')):''}${mineHTML(false)}${boardHTML()}`;
 }
 function renderVoteRes(){
   tag('Итоги голосования');const t=G.vote.tally,max=Math.max(...Object.values(t),1),top=leaders(t);
@@ -889,7 +935,7 @@ function renderEpilogue(){
   tag('Эпилог');const in_=active(),o=outcome(),R=ROLES[o.r.k];let t=epilogueText(o);
   const mz=G.cands.find(c=>c.mobilized);if(mz)t+=` P.S. ${mz.name} возвращается с периметра через два года — с медалью, обмороженными ушами и без бункера.`;
   sayTexts.ep=t;const win=o.ok,roleWin=o.solo||o.extra;
-  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>${win?'Человечество выжило':o.solo?'Бункер захвачен':'Конец'}</h2>${sayBtn('ep')}</div><p class="story">${esc(t)}</p>${win?`<p><b>Победа бункера: ${esc(listNames(in_))}</b></p>`:roleWin?'':'<p><b>Победителей нет. Только выводы.</b></p>'}<div class="secret"><b>${R.i} Тайная роль — ${R.n}: ${esc(o.c.name)}.</b> ${roleWin?`<span class="ok">${o.solo?'Побеждает в одиночку!':'Личная победа!'}</span>`:'Не справился(ась).'}${o.r.k==='sabot'&&o.inn?` <span class="dim">Голоса с учётом саботажа: ${G.surv.yes} против ${G.surv.no+1}.</span>`:''}</div></div>
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>${win?'Человечество выжило':o.solo?'Бункер захвачен':'Конец'}</h2>${sayBtn('ep')}</div><p class="story">${esc(t)}</p>${win?`<p><b>Победа бункера: ${esc(listNames(in_))}</b></p>`:roleWin?'':'<p><b>Победителей нет. Только выводы.</b></p>'}<div class="secret"><b>${R.i} Тайная роль — ${R.n}: ${esc(o.c.name)}.</b> ${roleWin?`<span class="ok">${o.solo?'Побеждает в одиночку!':'Личная победа!'}</span>`:'Не справился(ась).'}${PERK[o.r.k]&&o.r.k&&G.role?`<br>Способность «${PERK[o.r.k].n}»: ${o.r.did?esc(o.r.did):'не использована'}.`:''}${o.r.k==='sabot'&&o.inn?` <span class="dim">Голоса с учётом саботажа: ${G.surv.yes} против ${G.surv.no+1}.</span>`:''}</div></div>
   <div class="box"><h2 style="font-size:22px">Тайные задания</h2><p class="dim">Каждый признаётся честно: выполнил или нет.</p>${humans().map(c=>`<div class="trait"><b>${esc(c.name)}</b><span>${esc(c.goal)} <br>${c.id===V.me?hb('goal',G.goalsDone[c.id]?'✓ выполнено':'Отметить выполненным','small'):G.goalsDone[c.id]?'<span class="ok">✓ выполнено</span>':'<span class="dim">не выполнено</span>'}</span></div>`).join('')}</div>
   ${hostBox(hb('again','Сыграть ещё раз')+hb('lobby','Вернуться в комнату',''))}
   <div class="box"><h2 style="font-size:22px">Все карточки</h2><div class="grid2">${G.cands.map(c=>`<div class="pc"><h3>${esc(c.name)}${c.npc?'<span class="npcb">NPC</span>':''}${c.id===o.r.id?' '+R.i:''}</h3>${KEYS.map(k=>chip(c,k)).join('')}</div>`).join('')}</div></div>`;
@@ -922,12 +968,13 @@ function specialUI(){
     const T=G.cands[t];choose('Какую карту раскрыть?',KEYS.filter(k=>k!=='special'&&!T.rev[k]).map(k=>[LBL[k],k]),key=>act('sp',{t,key}));
   });
 }
-document.addEventListener('toggle',e=>{if(e.target.id==='mine')mineOpen=e.target.open;if(e.target.id==='lg')logOpen=e.target.open;if(e.target.id==='rl')rolesOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='mine')mineOpen=e.target.open;if(e.target.id==='lg')logOpen=e.target.open;if(e.target.id==='ds')dosOpen=e.target.open;if(e.target.id==='rl')rolesOpen=e.target.open},true);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(d.say)return say(sayTexts[d.say]||'');
   if(d.rev){const k=d.rev;return ask(`Раскрыть «${LBL[k]}»?`,`Все увидят: <b>${esc(me().card[k])}</b>`,'Раскрыть всем',()=>act('rev',k))}
   if(d.sp)return specialUI();
+  if(d.perk){const o=perkOpts(),P=PERK[G.role.k];return o.length===1&&G.role.k==='courier'?ask(P.n,'Добавить тайный голос против себя? Способность одна на всю партию.','Добавить',()=>act('perk',0)):choose(P.n+': что сделать?',o,x=>act('perk',x))}
   if(d.vote){const t=+d.vote;return ask('Изгнать: '+esc(G.cands[t].name)+'?','Голос тайный, изменить его нельзя.','Проголосовать',()=>act('vote',t),'red')}
   for(const k of EV)if(d[k])return act('ev',{e:k,c:{pass:1,ok:1,fail:0,bad:0}[d[k]]??d[k]});
   if(d.act){
