@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Бункер по подписке — онлайн</title>
+<meta name="description" content="Дискуссионная игра «Бункер»: каждый играет со своего телефона.">
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=PT+Sans:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#14130f;--panel:#1f1d17;--deep:#0f0e0b;--ink:#ece6d3;--dim:#a39b84;--acc:#f2c230;--red:#e0452b;--grn:#7fc46a;--line:#3a362a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "PT Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Russo One",system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.hz{height:12px;background:repeating-linear-gradient(-45deg,var(--acc) 0 16px,#14130f 16px 32px)}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 60px}
+.btn{min-height:46px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:#2a2720;cursor:pointer;font-weight:700}
+.btn:hover{background:#353127}
+.go{background:var(--acc);color:#14130f;border-color:var(--acc)}
+.go:hover{background:#ffd34d}
+.red{background:var(--red);border-color:var(--red);color:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px;margin-top:16px}
+.story{white-space:pre-line;font-size:18px;line-height:1.65}
+.dim{color:var(--dim)}
+.small{font-size:14px}
+input[type=text]{min-height:46px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 12px;font-size:16px;width:100%}
+select{min-height:44px;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn.small{min-height:40px;padding:0 12px}
+a{color:var(--acc)}
+.net{width:10px;height:10px;border-radius:50%;background:var(--red);display:inline-block;margin-right:6px}
+.net.on{background:var(--grn)}
+.warn{background:#2b1712;border:1px solid var(--red);border-radius:8px;padding:12px 14px;margin-top:16px}
+.code{font:400 clamp(34px,11vw,54px)/1.1 "Russo One",sans-serif;letter-spacing:.12em;color:var(--acc);margin:8px 0}
+.pl{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pl span:first-child{flex:none}.pl b{flex:1;overflow-wrap:anywhere}
+.link{overflow-wrap:anywhere;background:var(--deep);border:1px solid var(--line);border-radius:8px;padding:10px 12px;user-select:all}
+.mine .trait{grid-template-columns:7em minmax(0,1fr) auto;align-items:center}
+.pc.out{opacity:.5}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:8px}
+summary h2{font-size:22px}summary::after{content:'▾';color:var(--acc);font-size:20px;margin-left:auto}
+details[open]>summary::after{content:'▴'}
+.host{border-color:var(--acc)}
+@media(max-width:600px){.box{padding:14px}.story{font-size:17px}.wrap{padding:10px 10px 60px}.trait{grid-template-columns:7em minmax(0,1fr)}.res{grid-template-columns:6.5em minmax(0,1fr) 2em}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin:0 auto;padding:16px 16px 0}
+header h1{color:var(--acc);font-size:clamp(26px,4.5vw,40px)}
+.tag{display:inline-block;background:var(--deep);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:14px;color:var(--dim)}
+.board{width:100%;border-collapse:collapse;font-size:15px}
+.board th,.board td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.board th{color:var(--dim);font-weight:400;font-size:13px}
+.board td.nm{font-weight:700;white-space:nowrap}
+.board tr.out td{opacity:.42;text-decoration:line-through}
+.hid{background:#2a2720;border:1px dashed #555;border-radius:6px;padding:2px 10px;cursor:pointer;color:var(--dim)}
+.hid:hover{border-color:var(--acc);color:var(--acc)}
+.npcb{font-size:11px;color:#14130f;background:var(--dim);border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle}
+.scroll{overflow-x:auto}
+.bcard{border-left:5px solid var(--acc);background:var(--deep);padding:14px 16px;border-radius:6px;margin-top:10px}
+.npcline{border-left:3px solid var(--dim);padding:6px 12px;margin-top:8px;color:var(--ink)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px}
+.pc{background:var(--deep);border:1px solid var(--line);border-radius:10px;padding:14px}
+.pc h3{font-size:18px;margin-bottom:6px}
+.trait{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.trait b{color:var(--dim);font-weight:400}
+.secret{margin-top:12px;padding:12px;border-radius:8px;background:#2b1712;border:1px solid var(--red)}
+.ok{color:var(--grn)}
+.overlay{position:fixed;inset:0;background:rgba(10,9,7,.96);display:none;align-items:flex-start;justify-content:center;padding:24px 16px;overflow:auto;z-index:9}
+.overlay.on{display:flex}
+.modal{max-width:560px;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.vt{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-top:12px}
+.vt .btn{min-height:60px}
+.bar{height:26px;background:var(--red);border-radius:4px;min-width:4px}
+.res{display:grid;grid-template-columns:9em minmax(0,1fr) 5.5em;gap:10px;align-items:center;margin-top:8px}
+</style>
+<div class="hz"></div>
+<header>
+  <h1>Бункер по подписке</h1>
+  <div class="row"><span class="tag"><i class="net" id="net"></i><span id="phaseTag">Онлайн</span></span><button class="btn small" id="voiceBtn">🔊 Голос</button><button class="btn small" id="leaveBtn" hidden>Выйти</button></div>
+</header>
+<main class="wrap"><div id="warn"></div><div id="app"></div></main>
+<div class="overlay" id="ov"><div class="modal" id="ovBody"></div></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const years=n=>{const d=n%10,h=n%100;return(h>10&&h<20)?'лет':d===1?'год':(d>=2&&d<=4)?'года':'лет'};
+
+/* ===== данные ===== */
+const KEYS=['prof','bio','health','hobby','bag','fact','fact2','phobia','char','special'];
+const LBL={prof:'Профессия',bio:'Биология',health:'Здоровье',hobby:'Хобби',bag:'Багаж',fact:'Факт',fact2:'Доп. факт',phobia:'Фобия',char:'Характер',special:'Особое условие'};
+const ROUNDS=8,VOTE_ROUNDS=[3,5,7,8];
+const PHOBIA=['Боится темноты','Боится крыс','Клаустрофобия','Боится крови','Боится тишины','Боится клоунов','Боится собственного отражения','Боится остаться одному','Боится микробов, моет руки каждые 10 минут','Боится громких звуков','Боится высоты (в бункере — повезло)','Боится пауков','Боится людей в форме','Боится воды','Фобий нет. Совсем. Это пугает остальных'];
+const CHAR=['Лидер, но командует всеми без спроса','Добряк, верит каждому','Паникёр','Хладнокровный, иногда пугающе','Шутник, даже на похоронах','Зануда, знает все правила','Конфликтный, спорит из принципа','Тихоня, но всё запоминает','Манипулятор с милой улыбкой','Оптимист до абсурда','Ворчун','Трудоголик, не умеет отдыхать','Лентяй с золотыми руками','Мстительный, ничего не прощает','Дипломат, мирит всех со всеми'];
+const PROF=['Хирург','Электрик','Программист','Повар','Юрист','Блогер-миллионник','Сантехник','Фермер','Учитель химии','Военный в отставке','Психолог','Священник','Ветеринар','Курьер маркетплейса','Бухгалтер','Пожарный','Стоматолог','Инженер-механик','Актёр массовки','Тамада','Астролог','Вирусолог','Пилот гражданской авиации','Строитель','Швея','Охранник ТЦ','Менеджер по продажам','Биолог','Акушер','Мастер маникюра','Слесарь-сварщик','Диетолог','Бариста','Агроном'];
+const HEALTH=['Идеально здоров','Астма','Близорукость −6, очки разбиты','Диабет 1 типа','Аллергия на пыль','Гипертония','Хроническая бессонница','Плоскостопие','Панические атаки','Хронический насморк','Лунатизм','Протез ноги','Дальтонизм','Мигрени','Сломана рука (в гипсе)','Рак лёгких 1 стадии','Аллергия на картошку','Боится замкнутых пространств','Абсолютно здоров, но очень громко чихает','Гастрит'];
+const HOBBY=['Рыбалка','Вязание','Паркур','Шахматы','Выживание в лесу','Кулинария','Стрельба из лука','Караоке','Садоводство','Игра на баяне','Коллекционирует ножи','Йога','Радиолюбитель','Гадание на таро','Стендап','Охота','Вышивка крестиком','Дайвинг','Пишет ботов в Телеграме','Бокс','Сбор грибов','Ремонт старых телевизоров'];
+const BAG=['Аптечка','Ящик тушёнки','Гитара','Ружьё и 5 патронов','Семена овощей','Ноутбук без зарядки','Канистра бензина','3 литра самогона','Кот (злой)','Набор отвёрток','Палатка','Спутниковый телефон (разряжен)','Мешок картошки','Ящик гречки','Огнетушитель','Книга «Бункер для чайников»','Чемодан инструментов','Игровая приставка','Коробка витаминов','Рулон изоленты','Фонарик на динамо','Курица-несушка'];
+const FACT=['Умеет ходить на руках','Знает азбуку Морзе','Боится темноты','Храпит как трактор','Однажды выиграл(а) в лотерею','10 лет вёл(а) свадьбы','Может не спать трое суток','Чемпион(ка) области по шашкам','Сидел(а) за мошенничество','Знает 5 языков','Ни разу в жизни не болел(а)','Умеет принимать роды','Ест за троих','Тайно ненавидит людей','Говорит во сне','Отличный переговорщик','Умеет чинить что угодно изолентой','Был(а) на войне','Плачет от любой грустной песни','Пишет стихи и читает их вслух','Знает, где спрятан второй бункер, но не говорит','Был(а) женат(а) четыре раза','Умеет гипнотизировать кур','Должен(на) денег половине города','Проходил(а) курсы выживания по видео на YouTube','Ворует еду во сне','Умеет шить раны обычной иглой','Бывший(ая) участник(ца) реалити-шоу','Отлично готовит из ничего','Никогда не врёт. Вообще. Даже когда надо','Знает наизусть устав армии','Умеет делать самогон из чего угодно','Однажды пережил(а) лавину','Слышит то, что за стеной','Видит в темноте почти как кошка'];
+const SPECIAL=['В одном голосовании отмени один голос против себя','В одном голосовании твой голос считается за два','Поменяйся картой «Багаж» с любым игроком','Заставь любого игрока раскрыть выбранную тобой карту','Перед голосованием раскрой одну карту любого NPC','При ничьей ты решаешь, кто выбывает','Поменяйся картой «Здоровье» с любым игроком','Сними с себя все голоса в одном голосовании (один раз за игру)'];
+const GOALS=['Сделай так, чтобы в бункер попал хотя бы один NPC','Добейся, чтобы самый старший кандидат был изгнан','Попади в бункер вместе с человеком противоположного пола','Проголосуй против одного и того же кандидата два раза подряд','Не раскрывай карту «Факт» до последнего раунда','Просто попади в бункер. Любой ценой','Добейся, чтобы первым изгнали NPC','Добейся изгнания кандидата с самой полезной профессией','Ни разу не голосуй так же, как большинство'];
+const NPCNAMES=['Геннадий','Зинаида Петровна','Артурчик','Снежана','Эдуард Аркадьевич','Валентина','Жорик','Анжелика'];
+const BUNKER=['Склад консервов на 2 года. Срок годности истёк в 2019-м, но на этикетке написано «вечно».','Гидропонная грядка. Инструкция только на корейском.','Мастерская: ни одной отвёртки, зато 14 молотков.','Медпункт: аптечка, дефибриллятор и плакат «Мойте руки».','Дизельный генератор. Топлива на 8 месяцев из 24.','Библиотека: 300 книг, из них 290 — один и тот же детектив.','Скважина с водой. Вода слегка светится, фильтр в комплекте.','Беговая дорожка, подключённая к генератору. Кто бежит — тот светит.','Рация. Ловит только одну станцию — круглосуточный шансон.','Детская комната с кроваткой. Тонкий намёк от производителя.','Кладовая с семенами: картофель, лук и почему-то кактусы.','Двухъярусная кровать. Одна. Выбор, кто сверху, — ваша проблема.'];
+const EVENTS=['Приходит уведомление: «Ваш бункер оценили на 4,2 звезды. Оставьте отзыв и получите 50 баллов». Связи нет, а баллы всё приходят.','Снаружи стучат. Голос курьера: «Распишитесь за доставку». Через час стук прекращается. Навсегда.','Небо стало зелёным, потом фиолетовым. По последним данным, это очень красиво и абсолютно смертельно.','Лампа над дверью мигает азбукой Морзе. Кто знает Морзе — прочтёт: «ПЕРЕСОРТ».','В углу нашлась инструкция к бункеру. Пункт 1: «Не выпускайте лишних». Пункт 2: «Лишних не впускайте». Остальное съели крысы.','Счётчик Гейгера трещит, как попкорн в микроволновке. Кто-то предлагает сделать попкорн. Предложение отклонено.','Из вентиляции доносится запах шашлыка. Это очень плохой знак.','На коробке от бункера обнаружена надпись мелким шрифтом: «Производитель не несёт ответственности за конец света».','Где-то наверху воет сирена. Потом замолкает. Тишина страшнее сирены.','По рации передают: «Всем, кто остался в живых, сохраняйте спокойствие». Голос диктора дрожит.','Гермодверь покрывается инеем изнутри. На улице июль. Был.','Кто-то нацарапал на стене бункера: «Здесь были шестеро. Остались двое». Почерк ваш.','Свет мигает три раза. По инструкции это значит: «Всё нормально». Инструкцию писал курьер.','Счётчик на двери показывает: «До закрытия — 15 минут». Вчера показывал сорок.'];
+const TWISTS=[
+ {t:'🌧 КИСЛОТНЫЙ ДОЖДЬ. Вентиляция шипит, дверь трясёт. В этом раунде каждый игрок раскрывает ДВЕ карты вместо одной.'},
+ {t:'🌪 ПЕСЧАНАЯ БУРЯ забивает фильтры, говорить трудно. В этом раунде на защиту — не больше 15 секунд.'},
+ {f:g=>{const c=pick(g.cands.filter(c=>!c.out&&!c.npc));c.card.bag='Ничего (багаж унесло ураганом)';return `🌀 УРАГАН сорвал навес у входа. Багаж кандидата ${c.name} унесло в зелёное небо. Теперь в графе «Багаж» у ${c.name} пусто.`}},
+ {f:g=>{const c=pick(g.cands.filter(c=>!c.out));c.card.health+=' + сотрясение от града';return `🧊 ГРАД размером с кулак. ${c.name} не успел(а) спрятаться: к здоровью добавилось сотрясение.`}},
+ {f:(g,r)=>{const opts=[];for(let i=0;i<r-1;i++)if(!g.lost.includes(i))opts.push(i);if(!opts.length)return '☄️ МЕТЕОРИТНЫЙ ДОЖДЬ прошёл стороной. Повезло. Пока.';const i=pick(opts);g.lost.push(i);return `☄️ МЕТЕОРИТНЫЙ ДОЖДЬ. Обрушилась часть бункера: «${g.bunker[i]}» — этого больше нет.`}},
+ {f:g=>{const opts=[];g.cands.filter(c=>!c.out&&!c.npc).forEach(c=>KEYS.forEach(k=>{if(k!=='special'&&!c.rev[k])opts.push([c,k])}));if(!opts.length)return '📻 Рация ожила, но поймала только шансон.';const[c,k]=pick(opts);c.rev[k]=true;return `📻 РАЦИЯ ОЖИЛА. Сквозь шансон пробивается сводка: «Разыскивается ${c.name}. ${LBL[k]}: ${c.card[k]}». Карта раскрыта для всех.`}},
+ {f:g=>{const hs=g.cands.filter(c=>!c.out&&!c.npc);const bags=hs.map(c=>c.card.bag);hs.forEach((c,i)=>c.card.bag=bags[(i+1)%hs.length]);return '🌍 ЗЕМЛЕТРЯСЕНИЕ. Всё перемешалось: каждый игрок получил багаж другого. Загляните в свои карточки.'}},
+ {t:'🌫 РАДИОАКТИВНЫЙ ТУМАН. Видимость ноль, доверие тоже. Перед голосованием каждый вслух называет, против кого собирается голосовать. А потом голосует тайно — как хочет.'},
+ {t:'🔥 ЖАРА +58 на поверхности. Самый старший кандидат теряет сознание: в этом раунде он(а) молчит, а защищает его сосед слева.'},
+ {f:g=>{g.cands.filter(c=>c.npc&&!c.out).forEach(c=>c.rev.char=true);return '⚡ МАГНИТНАЯ БУРЯ. Замки щёлкают, свет гаснет, и NPC выдают себя: их «Характер» раскрыт.'}},
+ {t:'❄️ СНЕЖНАЯ БУРЯ. Снег светится и идёт вверх. Каждый игрок должен назвать одну вещь, которую сделает в бункере в первый же день. Худший ответ выбирают все вместе — он получит первый голос против себя.'},
+ {f:g=>{const c=pick(g.cands.filter(c=>!c.out&&!c.npc));const ph=pick(PHOBIA);c.card.phobia+=' + новая: '+ph.toLowerCase();return `👁 ЗАТМЕНИЕ. В темноте у ${c.name} появилась новая фобия. Загляните в свою карточку.`}}
+];
+const THREATS=['Генератор издал звук умирающего кита и заглох. Без света и тепла — неделя. Нужны технические руки.','Прорвало трубу, вода заливает нижний ярус с едой. Нужен тот, кто справится с сантехникой и сохранит припасы.','У одного из выживших поднялась температура под сорок. Нужны лекарства или медик.','В дверь ломится банда мародёров. Требуют впустить и делиться. Нужна защита или очень хороший переговорщик.','Фильтр воздуха забит. Кислорода на три дня. Нужен инженер или просто очень умный человек.','Пришло СМС от маркетплейса: «Срок подписки на бункер истёк. Через 24 часа дверь откроется автоматически». Нужен тот, кто взломает замок или договорится с поддержкой.'];
+const NPCLINES=[(L,v)=>`«Моя карта „${L}“: ${v}. Вопросы есть? Вопросов нет».`,(L,v)=>`«${v}. Это не недостаток, это стиль жизни».`,(L,v)=>`«Слушайте сюда: ${v}. А вы что можете предложить, кроме нытья?»`,(L,v)=>`«Раскрываю „${L}“: ${v}. В отзыве на бункер это будет жирным плюсом».`,(L,v)=>`«${v}. Я сам(а) в шоке, но давайте без резких движений».`,(L,v)=>`«Предлагаю сделку: я вам „${L}“ — ${v}, вы мне койку. Честно же?»`];
+const NPCOUT=['«Ставлю бункеру одну звезду!» — кричит {n}, растворяясь в зелёном тумане.','{n} уходит молча. Потом возвращается за курицей. Потом уходит снова.','«Я напишу жалобу в поддержку!» — обещает {n}. Поддержка не работает с 2026 года.','{n} пожимает плечами: «Ну и сидите тут со своими кактусами».'];
+const HUMOUT=['{n} выходит за дверь. Снаружи вежливо машет курьер: «Ваш заказ отменён».','Гермодверь закрывается. {n} остаётся снаружи с ощущением, что это была отмена без возврата средств.','{n} покидает очередь в бункер. Статус заказа: «Не востребован».'];
+const W={seats:{2:'два',3:'три',4:'четыре'},pers:{2:'две персоны',3:'три персоны',4:'четыре персоны'},grp:{6:'шестеро',7:'семеро',8:'восьмеро'},num:{6:'шесть',7:'семь',8:'восемь'}};
+const introText=()=>{const n=G.cands.length,k=G.seats;return `Сначала погас свет. Потом пропала связь. Потом небо стало зелёным.
+Корональный выброс массы такой силы человечество не видело никогда. Магнитное поле Земли лопнуло, как старый пакет. Через сорок минут радиация на поверхности станет смертельной. Через два года — если верить последнему учёному, успевшему выйти в эфир, — поле восстановится.
+Правительство знало об этом заранее. И подготовилось: заключило контракт с крупнейшим маркетплейсом страны. Каждому гражданину — персональный бункер с доставкой до двери.
+Ваш заказ «Бункер семейный, на ${W.num[n]} персон, цвет хаки» прибыл вовремя. Курьер оставил его у подъезда и не позвонил.
+Вы вскрываете коробку. Внутри — бункер на ${W.pers[k]}. Пересорт. И купон: минус десять процентов на следующий апокалипсис.
+Оформить возврат невозможно. Пункт выдачи сгорел вместе с курьером.
+У двери вас ${W.grp[n]}. Каждый уверен, что заказ — его.
+Мест — ${W.seats[k]}. Времени — сорок минут.
+Впереди восемь раундов. Первое голосование — в третьем. И снаружи погода портится с каждым часом. Изгнанные остаются у двери: они больше не раскрывают карты, но продолжают голосовать.
+Ведущий напоминает: никто не знает всего. Даже ведущий.`};
+/* ===== озвучка ===== */
+const TTS=window.speechSynthesis;let voices=[];
+function loadV(){if(TTS)voices=TTS.getVoices()}
+loadV();if(TTS)TTS.onvoiceschanged=loadV;
+function voice(){const ru=voices.filter(v=>/^ru/i.test(v.lang));const want=(()=>{try{return localStorage.getItem('bk_voice')}catch(e){return null}})();return ru.find(v=>v.name===want)||ru.find(v=>/natural|online/i.test(v.name))||ru[0]||null}
+function clean(t){return t.replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu,'').replace(/[*_`#|«»„“]+/g,'')}
+function say(text){
+  if(!TTS)return;TTS.cancel();
+  const parts=(clean(text).match(/[^.!?…\n]+[.!?…]*/g)||[]).map(s=>s.trim()).filter(Boolean);
+  const v=voice();let i=0;
+  const next=()=>{if(i>=parts.length)return;const u=new SpeechSynthesisUtterance(parts[i++]);if(v){u.voice=v;u.lang=v.lang}else u.lang='ru-RU';u.rate=.95;u.pitch=.85;u.onend=()=>setTimeout(next,200);u.onerror=()=>next();TTS.speak(u)};
+  setTimeout(next,120);
+}
+const active=()=>G.cands.filter(c=>!c.out);
+const humans=()=>G.cands.filter(c=>!c.npc);
+function newGame(names){
+  const d={prof:shuffle(PROF),health:shuffle(HEALTH),hobby:shuffle(HOBBY),bag:shuffle(BAG),fact:shuffle(FACT),phobia:shuffle(PHOBIA),char:shuffle(CHAR),special:shuffle(SPECIAL)};
+  const goals=shuffle(GOALS),npcN=shuffle(NPCNAMES);
+  const mk=()=>{
+    const sex=pick(['Мужчина','Женщина']),age=18+rnd(60);
+    let bio=`${sex}, ${age} ${years(age)}`;
+    const r=Math.random();
+    if(sex==='Женщина'&&age<=42&&r<.2)bio+=', беременна (4-й месяц)';
+    else if(r<.32)bio+=sex==='Мужчина'?', бесплоден':', бесплодна';
+    else if(r<.45)bio+=', чайлдфри';
+    const st=Math.min(age-18,rnd(26));
+    return{prof:d.prof.pop()+(st?`, стаж ${st} ${years(st)}`:', без опыта'),bio,health:d.health.pop(),hobby:d.hobby.pop(),bag:d.bag.pop(),fact:d.fact.pop(),fact2:d.fact.pop(),phobia:d.phobia.pop(),char:d.char.pop(),special:d.special.pop()};
+  };
+  const c=[];
+  names.forEach((n,i)=>c.push({id:i,name:n,npc:false,card:mk(),rev:{},out:false,goal:goals[i],seen:false}));
+  c.push({id:c.length,name:npcN[0],npc:true,card:mk(),rev:{},out:false});
+  c.push({id:c.length,name:npcN[1],npc:true,card:mk(),rev:{},out:false});
+  const inf=rnd(c.length);c[inf].infected=true;
+  const evPool=shuffle(['mob','shop','exam','poo','mom',...TWISTS.map((_,i)=>i)]),evN=3+rnd(3),evs=evPool.slice(0,evN),evR=shuffle([2,3,4,5,6,7,8]).slice(0,evN),tw={};
+  let mobRound=null,shopRound=null,examRound=null,pooRound=null,momRound=null;
+  evs.forEach((e,i)=>{const r=evR[i];if(e==='mob')mobRound=r;else if(e==='shop')shopRound=r;else if(e==='exam')examRound=r;else if(e==='poo')pooRound=r;else if(e==='mom')momRound=r;else tw[r]=e});
+  G={seats:c.length-4,voteRounds:VOTE_ROUNDS.slice(),mobRound,mob:null,shopRound,shop:null,examRound,exam:null,pooRound,poo:null,momRound,mom:null,mods:{},phase:'intro',did:{},exiled:null,surv:{},round:0,cands:c,bunker:shuffle(BUNKER).slice(0,ROUNDS),events:shuffle(EVENTS).slice(0,ROUNDS),twists:tw,twistText:{},lost:[],threat:pick(THREATS),npcLines:{},log:[],vote:null,goalsDone:{}};
+}
+function startRound(r){
+  G.round=r;G.phase='round';G.did={};G.vote=null;
+  const lines=[];
+  active().filter(c=>c.npc).forEach(c=>{
+    const k=r===1?'prof':KEYS.filter(k=>k!=='special'&&!c.rev[k])[0];
+    if(!k)return;
+    c.rev[k]=true;
+    lines.push(`${c.name}: `+pick(NPCLINES)(LBL[k],c.card[k]));
+  });
+  G.npcLines[r]=lines;
+  if(G.mobRound===r&&!G.mob)startMob(r);
+  if(G.shopRound===r&&!G.shop)startShop(r);
+  if(G.examRound===r&&!G.exam)startExam(r);
+  if(G.pooRound===r&&!G.poo)startPoo(r);
+  if(G.momRound===r&&!G.mom)startMom(r);
+  if(G.twists[r]!==undefined&&!G.twistText[r]){const T=TWISTS[G.twists[r]];G.twistText[r]=T.f?T.f(G,r):T.t}
+}
+/* ===== мобилизация ===== */
+function startMob(r){
+  const act=active();
+  const men=act.filter(c=>{const m=c.card.bio.match(/^Мужчина, (\d+)/);return m&&+m[1]<=50});
+  const c=pick(men.length?men:act);
+  G.mob={id:c.id,r,done:false,res:''};
+  if(c.npc){
+    const bagOk=!/^Ничего/.test(c.card.bag);
+    resolveMob(bagOk&&Math.random()<.5?'pay':'med',true);
+  }
+}
+function mobHTML(){
+  const c=G.cands[G.mob.id];
+  const head=`🪖 МОБИЛИЗАЦИЯ. Рация хрипит голосом военкомата: «Каждый бункер обязан выделить одного защитника периметра. Повестка выписана на имя: ${c.name}».`;
+  sayTexts.mob=head+(G.mob.done?' '+G.mob.res:` У ${c.name} три пути. Уйти служить. Откупиться багажом. Или пройти медкомиссию.`);
+  if(G.mob.done)return `<div class="secret" style="font-size:17px">${esc(head)}<br><br>${esc(G.mob.res)} ${sayBtn('mob')}</div>`;
+  const bagOk=!/^Ничего/.test(c.card.bag);
+  return `<div class="secret" style="font-size:17px">${esc(head)} ${sayBtn('mob')}
+  <p style="margin:12px 0 6px"><b>${esc(c.name)}, выбирай:</b></p>
+  <ul style="margin:0 0 12px;padding-left:20px">
+   <li><b>Уйти служить.</b> Ты выбываешь из очереди, но как герой: ближайшее голосование отменяется, ведь место уже освободилось. Голосовать дальше можешь.</li>
+   <li><b>Откупиться.</b> Отдаёшь военкому свой багаж, он раскрывается всем и сгорает. Остаёшься в игре.${bagOk?'':' <i>(Недоступно: багажа нет.)</i>'}</li>
+   <li><b>Медкомиссия.</b> Твоё «Здоровье» раскрывается всем. Есть хоть какая-то болячка — негоден, остаёшься. Здоров — уходишь служить без вариантов.</li>
+  </ul>
+  <div class="row"><button class="btn red" data-mob="go">Уйти служить</button>${bagOk?'<button class="btn" data-mob="pay">Откупиться багажом</button>':''}<button class="btn" data-mob="med">Медкомиссия</button></div></div>`;
+}
+function resolveMob(ch,quiet){
+  const m=G.mob,c=G.cands[m.id],r=m.r;
+  const leave=why=>{
+    c.out=true;c.outRound=r;c.mobilized=true;
+    const nv=G.voteRounds.filter(v=>v>=r).sort((a,b)=>a-b)[0];
+    G.voteRounds=G.voteRounds.filter(v=>v!==nv);
+    m.res=`${why} ${c.name} уходит защищать периметр. Гермодверь закрывается за спиной. ${nv===r?'Голосование этого раунда':'Голосование в раунде '+nv} отменяется: место уже освободилось.`;
+    G.log.push(`Раунд ${r}: ${c.name} мобилизован(а).`);
+  };
+  if(ch==='go')leave(c.npc?'':'Без лишних слов.');
+  else if(ch==='pay'){const old=c.card.bag;c.card.bag='Ничего (отдал военкому: '+old.toLowerCase()+')';c.rev.bag=true;m.res=`${c.name} молча протягивает в окошко «${old}». Военком кивает: «Вы нам не подходите». Багаж потерян, место в очереди — нет.`}
+  else{
+    c.rev.health=true;const h=c.card.health;
+    if(/^(Идеально здоров|Абсолютно здоров)/.test(h))leave(`Медкомиссия: «${h}». Годен!`);
+    else m.res=`Медкомиссия смотрит в карту: «${h}». Вердикт: негоден. ${c.name} остаётся в очереди, и все теперь знают почему.`;
+  }
+  m.done=true;
+}
+
+
+/* ===== акция в Пятёрочке ===== */
+const LOOT=['пакет гречки по акции','ящик энергетиков','аптечка «Красная цена»','сухари, 40 пачек','туалетная бумага, 48 рулонов','фонарик и батарейки','семена укропа и петрушки','консервы «Килька в томате», 30 банок','бутыль питьевой воды, 19 литров','карта лояльности с 100 000 баллов (бесполезна, но красивая)'];
+function startShop(r){
+  const c=pick(active());
+  G.shop={id:c.id,r,done:false,res:''};
+  if(c.npc)resolveShop(pick(['run','no','pair']),true);
+}
+function shopHTML(){
+  const c=G.cands[G.shop.id];
+  const head=`🛒 АКЦИЯ В ПЯТЁРОЧКЕ. Рация сквозь помехи: «Последняя работающая Пятёрочка в двух километрах! Всё по девять девяносто девять, только сегодня, пока не кончится конец света!» Жребий бежать выпал: ${c.name}.`;
+  sayTexts.shop=head+(G.shop.done?' '+G.shop.res:` У ${c.name} три варианта. Сбегать одному. Взять напарника. Или отказаться.`);
+  if(G.shop.done)return `<div class="secret" style="font-size:17px">${esc(head)}<br><br>${esc(G.shop.res)} ${sayBtn('shop')}</div>`;
+  return `<div class="secret" style="font-size:17px">${esc(head)} ${sayBtn('shop')}
+  <p style="margin:12px 0 6px"><b>${esc(c.name)}, решай:</b></p>
+  <ul style="margin:0 0 12px;padding-left:20px">
+   <li><b>Сбегать одному.</b> Шанс 60%: вернёшься с пакетом, и он добавится к твоему багажу. Неудача — к здоровью добавится облучение.</li>
+   <li><b>Взять напарника.</b> Жребий выберет, кто побежит с тобой. Шанс тот же, но и добыча, и облучение достанутся обоим.</li>
+   <li><b>Отказаться.</b> Ничего не теряешь, но все видят, кто ты такой: твой «Характер» раскрывается.</li>
+  </ul>
+  <div class="row"><button class="btn go" data-shop="run">Сбегать одному</button><button class="btn" data-shop="pair">Взять напарника</button><button class="btn" data-shop="no">Отказаться</button></div></div>`;
+}
+function resolveShop(ch,quiet){
+  const m=G.shop,c=G.cands[m.id];
+  const luck=Math.random()<.6;
+  const go=list=>{
+    const names=list.map(x=>x.name).join(' и '),v=list.length>1?'возвращаются':'возвращается';
+    if(luck){list.forEach(x=>{const l=pick(LOOT);x.card.bag+=' + '+l;x.rev.bag=true});m.res=`${names} ${v} через сорок минут, задыхаясь, но с пакетами. Касса работала, скидка прошла. Багаж пополнен и раскрыт для всех.`}
+    else{list.forEach(x=>{x.card.health+=' + облучение (бегал(а) в Пятёрочку)';x.rev.health=true});m.res=`${names} ${v} с пустыми руками и подозрительно светятся. Акция закончилась за минуту до них. К здоровью добавилось облучение, и теперь его видят все.`}
+  };
+  if(ch==='run')go([c]);
+  else if(ch==='pair'){const others=active().filter(x=>x.id!==c.id);go([c,pick(others)])}
+  else{c.rev.char=true;m.res=`${c.name} отказывается: «Я что, похож на курьера?» Все молча смотрят на открывшуюся карту. Характер: ${c.card.char}.`}
+  G.log.push(`Раунд ${m.r}: акция в Пятёрочке — ${c.name}.`);
+  m.done=true;
+}
+
+
+/* ===== сессия ===== */
+function startExam(r){
+  const act=active();
+  const young=act.filter(c=>{const m=c.card.bio.match(/, (\d+)/);return m&&+m[1]<=30});
+  const c=pick(young.length?young:act);
+  G.exam={id:c.id,r,done:false,stage:'',res:''};
+  if(c.npc){const ch=pick(['exam','cheat','bribe']);if(ch==='exam')resolveExam(Math.random()<.5?'pass':'fail',true);else resolveExam(ch,true)}
+}
+function examHTML(){
+  const m=G.exam,c=G.cands[m.id];
+  const head=`📚 СЕССИЯ. Конец света конец светом, а сессию никто не отменял. Рация голосом деканата: «Студенты с задолженностями будут отчислены из очереди в бункер». Зачётка нашлась у: ${c.name}.`;
+  sayTexts.exam=head+(m.done?' '+m.res:` У ${c.name} три пути. Сдавать честно. Списать. Или купить зачёт.`);
+  if(m.done)return `<div class="secret" style="font-size:17px">${esc(head)}<br><br>${esc(m.res)} ${sayBtn('exam')}</div>`;
+  if(m.stage==='exam')return `<div class="secret" style="font-size:17px">${esc(head)}
+  <p style="margin:12px 0"><b>Экзамен!</b> Остальные игроки задают ${esc(c.name)} один вопрос по карте «Профессия». Ответ принимает комиссия, то есть все остальные. Ответил(а)?</p>
+  <div class="row"><button class="btn go" data-exam="pass">Сдал(а)</button><button class="btn red" data-exam="fail">Завалил(а)</button></div></div>`;
+  const bagOk=!/^Ничего/.test(c.card.bag);
+  return `<div class="secret" style="font-size:17px">${esc(head)} ${sayBtn('exam')}
+  <p style="margin:12px 0 6px"><b>${esc(c.name)}, как сдаём?</b></p>
+  <ul style="margin:0 0 12px;padding-left:20px">
+   <li><b>Сдавать честно.</b> Тебе зададут вопрос по профессии. Сдал — «автомат»: в ближайшем голосовании против тебя голосовать нельзя. Завалил — «хвост»: в ближайшем голосовании у тебя сразу +1 голос против.</li>
+   <li><b>Списать.</b> 50 на 50. Повезло — тот же «автомат». Поймали со шпорой — сразу +2 голоса против в ближайшем голосовании.</li>
+   <li><b>Купить зачёт.</b> Багаж уходит преподавателю, раскрывается всем и пропадает. Больше ничего не происходит.${bagOk?'':' <i>(Недоступно: багажа нет.)</i>'}</li>
+  </ul>
+  <div class="row"><button class="btn go" data-exam="exam">Сдавать честно</button><button class="btn" data-exam="cheat">Списать</button>${bagOk?'<button class="btn" data-exam="bribe">Купить зачёт</button>':''}</div></div>`;
+}
+function resolveExam(ch,quiet){
+  const m=G.exam,c=G.cands[m.id];
+  if(ch==='exam'){m.stage='exam';return}
+  const auto=()=>addMod(c.id,{immune:true});
+  if(ch==='pass'){auto();m.res=`Преподаватель снимает очки: «Ставлю отлично. Автоматом». ${c.name} получает иммунитет на ближайшее голосование.`}
+  else if(ch==='fail'){addMod(c.id,{plus:1});m.res=`«Придёте на пересдачу после конца света». ${c.name} получает хвост: в ближайшем голосовании у него сразу один голос против.`}
+  else if(ch==='cheat'){
+    if(Math.random()<.5){auto();m.res=`Шпаргалка в рукаве сработала идеально. ${c.name} получает автомат и иммунитет на ближайшее голосование.`}
+    else{addMod(c.id,{plus:2});m.res=`Шпаргалка выпала из рукава прямо на стол комиссии. ${c.name} пойман(а): в ближайшем голосовании у него сразу два голоса против.`}
+  }
+  else{const old=c.card.bag;c.card.bag='Ничего (ушло на зачёт: '+old.toLowerCase()+')';c.rev.bag=true;m.res=`${c.name} кладёт на стол «${old}». Преподаватель молча расписывается в зачётке. Багажа больше нет.`}
+  G.log.push(`Раунд ${m.r}: сессия — ${c.name}.`);
+  m.done=true;
+}
+
+
+/* ===== понос ===== */
+function addMod(id,o){G.mods=G.mods||{};const cur=G.mods[id]||{},p=(cur.plus||0)+(o.plus||0);G.mods[id]=Object.assign(cur,o);if(p)G.mods[id].plus=p}
+const MED=/Хирург|Стоматолог|Ветеринар|Акушер|Вирусолог|Диетолог/;
+function startPoo(r){
+  const c=pick(active());
+  G.poo={id:c.id,r,done:false,res:''};
+  if(c.npc)resolvePoo(pick(['hold','wc','pill']),true);
+}
+function pooHTML(){
+  const m=G.poo,c=G.cands[m.id];
+  const head=`🚽 ПОНОС. Консервы с истёкшим сроком годности дали о себе знать. Туалет в бункере один, дверь в нём не закрывается. Первой жертвой стал(а): ${c.name}.`;
+  sayTexts.poo=head+(m.done?' '+m.res:` У ${c.name} три пути. Терпеть. Занять туалет. Или попросить таблетку.`);
+  if(m.done)return `<div class="secret" style="font-size:17px">${esc(head)}<br><br>${esc(m.res)} ${sayBtn('poo')}</div>`;
+  return `<div class="secret" style="font-size:17px">${esc(head)} ${sayBtn('poo')}
+  <p style="margin:12px 0 6px"><b>${esc(c.name)}, решай быстро:</b></p>
+  <ul style="margin:0 0 12px;padding-left:20px">
+   <li><b>Терпеть.</b> 50 на 50. Выдержал(а) — ничего не случилось, все уважают. Не выдержал(а) — конфуз: в ближайшем голосовании сразу +1 голос против, а в «Здоровье» навсегда дописывается понос.</li>
+   <li><b>Занять туалет.</b> Надёжно, но надолго: пропускаешь ближайшее голосование и не голосуешь в нём. Против тебя голосовать при этом можно.</li>
+   <li><b>Попросить таблетку.</b> Если у кого-то есть аптечка или витамины в багаже либо медицинская профессия, тебя спасут. Но карта спасителя раскроется всем. Если таких нет, никто не поможет, и будет как при конфузе.</li>
+  </ul>
+  <div class="row"><button class="btn" data-poo="hold">Терпеть</button><button class="btn" data-poo="wc">Занять туалет</button><button class="btn go" data-poo="pill">Попросить таблетку</button></div></div>`;
+}
+function resolvePoo(ch,quiet){
+  const m=G.poo,c=G.cands[m.id];
+  const fail=why=>{addMod(c.id,{plus:1});c.card.health+=' + понос (бункерный)';c.rev.health=true;m.res=`${why} В ближайшем голосовании у ${c.name} сразу один голос против, а в карте «Здоровье» теперь значится понос. Карта раскрыта.`};
+  if(ch==='hold'){
+    if(Math.random()<.5)m.res=`${c.name} бледнеет, зеленеет, но выдерживает до конца раунда. Бункер аплодирует стоя. Никаких последствий.`;
+    else fail(`${c.name} держится героически ровно до середины своей защитной речи. Не выдержал(а).`);
+  }
+  else if(ch==='wc'){addMod(c.id,{novote:true});m.res=`${c.name} занимает единственный туалет. Надолго. В ближайшем голосовании голоса у ${c.name} нет, но против него голосовать можно, и заочно это даже удобнее.`}
+  else{
+    const helpers=active().filter(x=>x.id!==c.id&&(/аптечк|витамин/i.test(x.card.bag)||MED.test(x.card.prof)));
+    if(helpers.length){const h=pick(helpers);const k=/аптечк|витамин/i.test(h.card.bag)?'bag':'prof';h.rev[k]=true;m.res=`На помощь приходит ${h.name}. ${LBL[k]}: ${h.card[k]}. Таблетка подействовала, ${c.name} спасён(а). Зато все теперь знают, что у ${h.name} есть.`}
+    else fail(`${c.name} обходит всех с жалобным видом. Таблеток ни у кого нет, медиков тоже. Не выдержал(а).`);
+  }
+  G.log.push(`Раунд ${m.r}: понос — ${c.name}.`);
+  m.done=true;
+}
+
+
+/* ===== мама наругала ===== */
+const PIES=['пирожки с капустой от мамы','банка маминых солёных огурцов','мамины шерстяные носки','мамин термос с бульоном','мамина аптечка с зелёнкой и йодом'];
+function revealRandom(c,n){
+  const keys=KEYS.filter(k=>k!=='special'&&!c.rev[k]);const out=[];
+  shuffle(keys).slice(0,n).forEach(k=>{c.rev[k]=true;out.push(`${LBL[k]}: ${c.card[k]}`)});
+  return out;
+}
+function startMom(r){
+  const c=pick(active());
+  G.mom={id:c.id,r,done:false,stage:'',res:''};
+  if(c.npc){
+    const ch=pick(['excuse','hang','blame']);
+    if(ch==='excuse')resolveMom(Math.random()<.5?'ok':'bad',true);
+    else if(ch==='blame')resolveMom('to:'+pick(active().filter(x=>x.id!==c.id)).id,true);
+    else resolveMom('hang',true);
+  }
+}
+function momHTML(){
+  const m=G.mom,c=G.cands[m.id];
+  const head=`📞 МАМА НАРУГАЛА. Рация вдруг ловит единственную живую частоту — мамину. «${c.name}! Ты где шляешься в конец света?! Шапку надел?! Почему не звонишь?!» Весь бункер слышит.`;
+  sayTexts.mom=head+(m.done?' '+m.res:` У ${c.name} три пути. Оправдываться. Бросить трубку. Или свалить на другого.`);
+  if(m.done)return `<div class="secret" style="font-size:17px">${esc(head)}<br><br>${esc(m.res)} ${sayBtn('mom')}</div>`;
+  if(m.stage==='excuse')return `<div class="secret" style="font-size:17px">${esc(head)}
+  <p style="margin:12px 0"><b>Оправдание!</b> Кто-то из игроков играет маму. У ${esc(c.name)} 30 секунд, чтобы объяснить, почему не звонил(а) и где шапка. Мама простила?</p>
+  <div class="row"><button class="btn go" data-mom="ok">Мама простила</button><button class="btn red" data-mom="bad">Не простила</button></div></div>`;
+  if(m.stage==='blame')return `<div class="secret" style="font-size:17px">${esc(head)}
+  <p style="margin:12px 0"><b>«Мам, это всё он(а)!»</b> На кого свалить?</p>
+  <div class="vt">${active().filter(x=>x.id!==c.id).map(x=>`<button class="btn" data-mom="to:${x.id}">${esc(x.name)}</button>`).join('')}</div></div>`;
+  return `<div class="secret" style="font-size:17px">${esc(head)} ${sayBtn('mom')}
+  <p style="margin:12px 0 6px"><b>${esc(c.name)}, что скажешь маме?</b></p>
+  <ul style="margin:0 0 12px;padding-left:20px">
+   <li><b>Оправдываться.</b> Кто-то из игроков играет маму, у тебя 30 секунд. Простила — передаст гостинец, и он добавится в твой багаж. Не простила — при всех расскажет о тебе всё: раскроются две твои скрытые карты.</li>
+   <li><b>Бросить трубку.</b> 50 на 50. Мама обиделась и молчит — ничего не случилось. Или перезванивает и кричит так, что слышно в соседнем бункере: раскрывается одна твоя скрытая карта.</li>
+   <li><b>Свалить на другого.</b> «Мам, это он меня подбил!» Ты выбираешь, на кого свалить. Мама отчитывает его, и в ближайшем голосовании у него сразу +1 голос против. Но все видят, какой ты: раскрывается твой «Характер».</li>
+  </ul>
+  <div class="row"><button class="btn go" data-mom="excuse">Оправдываться</button><button class="btn" data-mom="hang">Бросить трубку</button><button class="btn red" data-mom="blame">Свалить на другого</button></div></div>`;
+}
+function resolveMom(ch,quiet){
+  const m=G.mom,c=G.cands[m.id];
+  if(ch==='excuse'||ch==='blame'){m.stage=ch;return}
+  if(ch==='ok'){const p=pick(PIES);c.card.bag+=' + '+p;c.rev.bag=true;m.res=`Мама вздыхает: «Ладно уж. Кушай там хорошо». Через вентиляцию передан гостинец: ${p}. Багаж ${c.name} пополнен и раскрыт.`}
+  else if(ch==='bad'){const r=revealRandom(c,2);m.res=`Мама не простила. «А помните, как ${c.name} в детстве...» — и дальше на весь бункер. ${r.length?'Все теперь знают: '+r.join('; ')+'.':'Впрочем, нового про '+c.name+' уже ничего не узнали.'}`}
+  else if(ch==='hang'){
+    if(Math.random()<.5)m.res=`${c.name} бросает трубку. Тишина. Мама обиделась и до конца света не позвонит. Последствий нет, но на душе как-то нехорошо.`;
+    else{const r=revealRandom(c,1);m.res=`${c.name} бросает трубку. Через секунду мама перезванивает на громкой связи. ${r.length?'На весь бункер звучит: '+r[0]+'.':'Но кричать ей уже не о чем.'}`}
+  }
+  else if(ch.startsWith('to:')){const t=G.cands[+ch.slice(3)];addMod(t.id,{plus:1});c.rev.char=true;m.res=`«Мам, это всё ${t.name}!» Мама переключается: «${t.name}, как тебе не стыдно!» В ближайшем голосовании у ${t.name} сразу один голос против. А у ${c.name} раскрыт характер: ${c.card.char}.`}
+  G.log.push(`Раунд ${m.r}: мама наругала — ${c.name}.`);
+  m.done=true;
+}
+
+/* ===== голосование и финал ===== */
+function startVote(targets,again){
+  const voters=humans().map(c=>c.id);
+  const plus={};
+  if(!again){
+    const act=Object.entries(G.mods||{}).filter(([id,m])=>!G.cands[id].out);
+    const imm=act.filter(([id,m])=>m.immune).map(([id])=>+id);
+    if(targets.length-imm.length>=2)targets=targets.filter(t=>!imm.includes(t));
+    act.forEach(([id,m])=>{if(m.plus)plus[id]=m.plus});
+  }
+  let vs=voters;
+  if(!again){const nv=vs.filter(id=>(G.mods||{})[id]&&G.mods[id].novote);if(vs.length-nv.length>=1)vs=vs.filter(id=>!nv.includes(id))}
+  G.vote={targets,voters:vs,ballots:{},again:!!again,adj:{},plus};
+  G.phase='vote';
+}
+function tally(){
+  const v=G.vote&&G.vote.ballots?G.vote:S.G.vote,t={};v.targets.forEach(id=>t[id]=0);
+  Object.values(v.ballots).forEach(id=>t[id]++);
+  if(v.dbl!==undefined&&v.ballots[v.dbl]!==undefined)t[v.ballots[v.dbl]]++;
+  Object.entries(v.plus||{}).forEach(([id,a])=>{if(id in t)t[id]+=a});
+  Object.entries(v.adj).forEach(([id,a])=>{if(id in t)t[id]=Math.max(0,t[id]+a)});
+  return t;
+}
+const leaders=t=>{const m=Math.max(...Object.values(t));return Object.keys(t).filter(i=>t[i]===m).map(Number)};
+function exile(id){
+  const c=G.cands[id];c.out=true;c.outRound=G.round;G.mods={};
+  const line=(c.npc?pick(NPCOUT):pick(HUMOUT)).split('{n}').join(c.name);
+  if(c.npc)KEYS.forEach(k=>c.rev[k]=true);
+  G.log.push(`Раунд ${G.round}: ${line}`);G.exiled={id,line};G.phase='exile';
+}
+function toFinal(){G.phase='final';active().forEach(c=>KEYS.forEach(k=>c.rev[k]=true))}
+const RES={mob:resolveMob,shop:resolveShop,exam:resolveExam,poo:resolvePoo,mom:resolveMom};
+
+/* ===== связь: MQTT поверх WebSocket через несколько публичных серверов сразу ===== */
+const BROKERS=window.BK_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt','wss://broker-cn.emqx.io:8084/mqtt','wss://test.mosquitto.org:8081/mqtt'];
+const enc=new TextEncoder(),dec=new TextDecoder();
+const rid=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>(b%36).toString(36)).join('');
+const cat=(...a)=>{const r=new Uint8Array(a.reduce((s,x)=>s+x.length,0));let o=0;a.forEach(x=>{r.set(x,o);o+=x.length});return r};
+const mstr=s=>{const b=enc.encode(s);return cat([b.length>>8,b.length&255],b)};
+const packet=(h,...body)=>{const b=cat(...body),l=[];let n=b.length;do{let d=n%128;n=n>>7;if(n)d|=128;l.push(d)}while(n);return cat([h],l,b)};
+class Link{
+  constructor(url,subs,onmsg,onstate){Object.assign(this,{url,subs,onmsg,onstate,ok:false,dead:false,wait:1000,last:0});this.open()}
+  open(){
+    if(this.dead)return;let w;this.buf=new Uint8Array(0);
+    try{w=new WebSocket(this.url,['mqtt'])}catch(e){return}
+    this.w=w;w.binaryType='arraybuffer';this.last=Date.now();
+    w.onopen=()=>{if(this.w===w)w.send(packet(16,mstr('MQTT'),[4,2,0,40],mstr('bnk'+rid(14))))};
+    w.onmessage=e=>{if(this.w!==w)return;this.last=Date.now();this.buf=cat(this.buf,new Uint8Array(e.data));this.parse()};
+    w.onclose=()=>{if(this.w===w)this.again()};
+  }
+  again(){this.w=null;if(this.ok){this.ok=false;this.onstate()}if(this.dead)return;clearTimeout(this.t);this.t=setTimeout(()=>this.open(),this.wait);this.wait=Math.min(this.wait*2,15000)}
+  parse(){
+    for(;;){
+      const b=this.buf;let n=0,m=1,i=1,d;
+      do{if(i>=b.length)return;d=b[i++];n+=(d&127)*m;m*=128}while(d&128);
+      if(b.length<i+n)return;
+      const h=b[0],p=b.slice(i,i+n);this.buf=b.slice(i+n);
+      if(h>>4===2){if(p[1]===0){this.wait=1000;this.w.send(packet(130,[0,1],...this.subs.map(s=>cat(mstr(s),[0]))))}else this.w.close()}
+      else if(h>>4===9){this.ok=true;this.onstate()}
+      else if(h>>4===3){const l=p[0]*256+p[1];this.onmsg(dec.decode(p.slice(2,2+l)),p.slice(2+l+((h>>1&3)?2:0)))}
+    }
+  }
+  pub(topic,data){if(this.ok&&this.w&&this.w.readyState===1)try{this.w.send(packet(48,mstr(topic),data))}catch(e){}}
+  tick(){
+    if(this.dead)return;const idle=Date.now()-this.last;
+    if(this.w&&idle>(this.ok?35000:12000)){const w=this.w;try{w.close()}catch(e){}this.again();return}
+    if(this.ok&&idle>12000)try{this.w.send(new Uint8Array([192,0]))}catch(e){}
+  }
+  wake(){if(!this.w&&!this.dead){clearTimeout(this.t);this.wait=1000;this.open()}}
+  close(){this.dead=true;clearTimeout(this.t);try{this.w&&this.w.close()}catch(e){}}
+}
+const sha=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode(s)));
+const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+
+/* N — эта вкладка; S — полное состояние (только у ведущего); V — то, что положено видеть этому игроку */
+const N={uid:'',code:'',host:false,links:[],key:null,base:'',seen:new Set(),on:{},hostAt:0,pend:[],start:0};
+let S=null,V=null,G=null;
+async function identity(){
+  let u=null;try{u=sessionStorage.getItem('bk_uid')}catch(e){}
+  if(!u){
+    u=LS.get('bk_uid')||rid(16);
+    /* вторая вкладка в том же браузере — это другой игрок */
+    if(navigator.locks){const free=await new Promise(r=>navigator.locks.request('bk_'+u,{ifAvailable:true},l=>{r(!!l);return l?new Promise(()=>{}):null}));if(!free)u=rid(16);else LS.set('bk_uid',u)}
+    else LS.set('bk_uid',u);
+    try{sessionStorage.setItem('bk_uid',u)}catch(e){}
+  }else if(navigator.locks)navigator.locks.request('bk_'+u,{ifAvailable:true},l=>l?new Promise(()=>{}):null);
+  N.uid=u;
+}
+async function connect(code,host){
+  N.links.forEach(l=>l.close());
+  Object.assign(N,{code,host,seen:new Set(),on:{},hostAt:0,pend:[],start:Date.now(),links:[]});
+  N.base='bnk4/'+[...(await sha('тема'+code)).slice(0,12)].map(b=>b.toString(16).padStart(2,'0')).join('');
+  N.key=await crypto.subtle.importKey('raw',await sha('ключ'+code),'AES-GCM',false,['encrypt','decrypt']);
+  if(N.code!==code)return;
+  const subs=host?[N.base+'/a']:[N.base+'/b',N.base+'/v/'+N.uid];
+  N.links=BROKERS.map(u=>new Link(u,subs,recv,()=>{netDot();if(!N.host)hello()}));
+  LS.set('bk_last',code);if(location.hash!=='#'+code)history.replaceState(null,'','#'+code);
+  netDot();
+}
+async function send(sub,o){
+  o.id=rid(12);const iv=crypto.getRandomValues(new Uint8Array(12)),topic=N.base+'/'+sub;
+  const d=cat(iv,new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},N.key,enc.encode(JSON.stringify(o)))));
+  N.links.forEach(l=>l.pub(topic,d));
+}
+async function recv(topic,d){
+  let o;try{o=JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},N.key,d.slice(12))))}catch(e){return}
+  if(!topic.startsWith(N.base)||N.seen.has(o.id))return;
+  N.seen.add(o.id);if(N.seen.size>800)N.seen=new Set([...N.seen].slice(-300));
+  if(N.host)hostRecv(o);else clientRecv(o);
+}
+function hello(){if(N.key&&!N.host)send('a',{t:'hi',u:N.uid,v:V?V.v:0,act:N.pend[0]})}
+function clientRecv(o){
+  const was=hostLost();N.hostAt=Date.now();
+  if(o.t==='view'&&(!V||o.view.v>V.v||o.view.ack>(V.ack||0))){
+    if(V&&o.view.v<V.v)return;
+    V=o.view;G=V.G;
+    const n=N.pend.length;N.pend=N.pend.filter(a=>a.n>(V.ack||0));
+    if(n&&N.pend.length)hello();
+    render();
+  }else if(was)drawWarn();
+}
+/* действие игрока: ведущий применяет сразу, остальные отправляют ему и повторяют до подтверждения */
+let actN=0;
+function act(k,x){
+  if(N.host){apply(N.uid,{k,x});commit();return}
+  actN=Math.max(Date.now(),actN+1);N.pend.push({k,x,n:actN});if(N.pend.length===1)hello();drawWarn();
+}
+const hostLost=()=>!N.host&&N.code&&Date.now()-Math.max(N.hostAt,N.start)>16000;
+const online=u=>u===S.host||Date.now()-(N.on[u]||0)<16000;
+
+/* ===== ведущий ===== */
+function hostRecv(o){
+  if(o.t!=='hi'||typeof o.u!=='string')return;
+  const p=S.P.find(p=>p.uid===o.u),was=p&&online(o.u);N.on[o.u]=Date.now();
+  let ch=p&&!was;
+  if(o.act&&o.act.n>(S.acks[o.u]||0)){S.acks[o.u]=o.act.n;try{apply(o.u,o.act)}catch(e){console.error(e)}ch=true}
+  if(ch){commit();if(!S.P.some(p=>p.uid===o.u))sendView(o.u)}
+  else if(o.v!==S.v)sendView(o.u);
+  else send('b',{t:'beat'});
+}
+const sendView=u=>send('v/'+u,{t:'view',view:viewFor(u)});
+function commit(){
+  S.v=Math.max(Date.now(),S.v+1);S.shown=S.P.map(p=>online(p.uid)).join();
+  LS.set('bk_host_'+S.code,S);
+  S.P.forEach(p=>{if(p.uid!==N.uid)sendView(p.uid)});
+  V=viewFor(N.uid);G=V.G;render();
+}
+function viewFor(u){
+  const me=S.P.findIndex(p=>p.uid===u),v={v:S.v,ack:S.acks[u]||0,code:S.code,me,host:S.P.findIndex(p=>p.uid===S.host),P:S.P.map(p=>({name:p.name,on:online(p.uid)}))};
+  if(me<0){v.phase=S.G?'busy':S.P.length>=6?'full':'ask';return v}
+  v.phase=S.G?S.G.phase:'lobby';if(!S.G)return v;
+  const g=JSON.parse(JSON.stringify(S.G)),all=g.phase==='epilogue',r=g.round;
+  if(!all){
+    g.cands.forEach((c,i)=>{if(i===me)return;delete c.goal;delete c.infected;Object.keys(c.card).forEach(k=>{if(!c.rev[k])delete c.card[k]})});
+    ['twists','mobRound','shopRound','examRound','pooRound','momRound'].forEach(k=>delete g[k]);
+    g.events=g.events.slice(0,r);g.bunker=g.bunker.slice(0,r);
+    if(g.phase!=='final')delete g.threat;
+  }
+  EV.forEach(k=>{if(g[k]&&g[k].j){const j=g[k].j;g[k].n=Object.keys(j).length;g[k].my=j[me];delete g[k].j}});
+  if(g.vote){const q=S.G.vote;g.vote={targets:q.targets,voters:q.voters,again:q.again,plus:q.plus,voted:Object.keys(q.ballots).map(Number),my:q.ballots[me],tally:g.phase==='voteres'?tally():null}}
+  g.surv={yes:Object.values(S.G.surv).filter(x=>x).length,no:Object.values(S.G.surv).filter(x=>!x).length,my:S.G.surv[me]};
+  v.G=g;return v;
+}
+const EV=['mob','shop','exam','poo','mom'];
+const curEv=()=>EV.find(k=>G[k]&&G[k].r===G.round&&!G[k].done);
+const need=k=>G.phase===k;
+
+/* Все правила работают с глобальной G. У ведущего на время применения туда подставляется полное состояние. */
+function apply(u,a){
+  const keep=G;G=S.G;try{doAct(u,a.k,a.x)}finally{S.G=G;G=keep}
+}
+function doAct(u,k,x){
+  const me=S.P.findIndex(p=>p.uid===u),host=u===S.host;
+  if(k==='join'){
+    if(G||me>=0||S.P.length>=6)return;
+    let n=String(x||'').trim().slice(0,20)||'Игрок '+(S.P.length+1),b=n,i=2;while(S.P.some(p=>p.name===n))n=b.slice(0,17)+' '+i++;
+    S.P.push({uid:u,name:n});return;
+  }
+  if(k==='claim'){const p=S.P[x];if(G&&me<0&&p&&!online(p.uid))p.uid=u;return}
+  if(me<0)return;
+  if(k==='exit'){if(!G&&!host)S.P.splice(me,1);return}
+  if(!G){
+    if(!host)return;
+    if(k==='kick'&&S.P[x]&&S.P[x].uid!==u)S.P.splice(x,1);
+    if(k==='start'&&S.P.length>=4)newGame(S.P.map(p=>p.name));
+    return;
+  }
+  const c=G.cands[me],ev=EV.find(k=>G[k]&&G[k].r===G.round&&!G[k].done);
+  if(k==='seen')c.seen=true;
+  else if(k==='rev'){if(need('round')&&!c.out&&KEYS.includes(x)&&x!=='special'&&!c.rev[x]){c.rev[x]=true;G.did[me]=1;G.log.push(`Раунд ${G.round}: ${c.name} раскрывает «${LBL[x]}» — ${c.card[x]}.`)}}
+  else if(k==='ev'){if(need('round')&&ev&&ev===x.e)evChoice(ev,me,x.c)}
+  else if(k==='vote'){const v=G.vote;if(need('vote')&&v.voters.includes(me)&&!(me in v.ballots)&&v.targets.includes(x)&&x!==me){v.ballots[me]=x;if(v.voters.every(i=>i in v.ballots))G.phase='voteres'}}
+  else if(k==='sp')useSpecial(me,x||{});
+  else if(k==='surv'){if(need('final'))G.surv[me]=!!x}
+  else if(k==='goal'){if(need('epilogue'))G.goalsDone[me]=!G.goalsDone[me]}
+  else if(host){
+    if(k==='deal'&&need('intro'))G.phase='deal';
+    else if(k==='r1'&&need('deal'))startRound(1);
+    else if(k==='next'&&need('round')&&x===G.round&&!ev&&!G.voteRounds.includes(x)){if(x>=ROUNDS)toFinal();else startRound(x+1)}
+    else if(k==='tovote'&&need('round')&&!ev&&G.voteRounds.includes(G.round))startVote(active().map(c=>c.id));
+    else if(k==='auto'&&need('round')&&ev)autoEv(ev);
+    else if(k==='endvote'&&need('vote'))G.phase='voteres';
+    else if(k==='verdict'&&need('voteres')){const top=leaders(tally());if(top.length===1)exile(top[0]);else if(G.vote.again)exile(pick(top));else startVote(top,true)}
+    else if(k==='cont'&&need('exile')){if(G.round>=ROUNDS)toFinal();else startRound(G.round+1)}
+    else if(k==='ep'&&need('final'))G.phase='epilogue';
+    else if(k==='again'&&need('epilogue'))newGame(S.P.map(p=>p.name));
+    else if(k==='lobby')G=null;
+  }
+}
+function evChoice(e,me,ch){
+  const m=G[e],mine=m.id===me,c=G.cands[m.id],bag=!/^Ничего/.test(c.card.bag);
+  if(m.stage==='exam'||m.stage==='excuse'){
+    if(mine||(ch!==0&&ch!==1))return;
+    m.j=m.j||{};m.j[me]=ch;
+    const n=humans().length-1,y=Object.values(m.j).filter(v=>v===1).length,no=Object.values(m.j).length-y;
+    if(y*2>=n&&(y*2>n||y+no===n))verdictEv(e,1);else if(no*2>n)verdictEv(e,0);
+    return;
+  }
+  if(!mine)return;
+  const ok={mob:['go','med'].concat(bag?['pay']:[]),shop:['run','pair','no'],exam:['exam','cheat'].concat(bag?['bribe']:[]),poo:['hold','wc','pill'],mom:m.stage==='blame'?active().filter(x=>x.id!==m.id).map(x=>'to:'+x.id):['excuse','hang','blame']}[e];
+  if(ok.includes(ch))RES[e](ch);
+}
+const verdictEv=(e,y)=>e==='exam'?resolveExam(y?'pass':'fail'):resolveMom(y?'ok':'bad');
+function autoEv(e){
+  const m=G[e];
+  if(m.stage==='exam'||m.stage==='excuse')return verdictEv(e,rnd(2));
+  if(m.stage==='blame')return resolveMom('to:'+pick(active().filter(x=>x.id!==m.id)).id);
+  RES[e]({mob:'med',shop:'no',exam:'cheat',poo:'hold',mom:'hang'}[e]);
+}
+
+/* ===== особые условия ===== */
+const spNo=c=>SPECIAL.indexOf(c.card.special);
+/* где условие применимо сейчас: '' — можно, иначе причина */
+function spWhy(c){
+  const n=spNo(c),p=G.phase;
+  if(c.spUsed)return 'уже использовано';
+  if(n===0||n===7)return p!=='voteres'?'доступно на экране итогов голосования':G.vote.targets.includes(c.id)?'':'против вас сейчас не голосуют';
+  if(n===1)return p!=='voteres'?'доступно на экране итогов голосования':(G.vote.ballots?c.id in G.vote.ballots:G.vote.voted.includes(c.id))?'':'вы не голосовали';
+  if(n===5)return p==='voteres'&&leaders(G.vote.tally||tally()).length>1?'':'доступно при ничьей';
+  if(p!=='round')return 'доступно во время раунда';
+  if((n===2||n===6)&&c.out)return 'изгнанные не меняются картами';
+  return '';
+}
+function spTargets(c){
+  const n=spNo(c);
+  if(n===5)return leaders(G.vote.tally||tally());
+  if(n===4)return G.cands.filter(x=>x.npc&&!x.out).map(x=>x.id);
+  if(n===2||n===3||n===6)return G.cands.filter(x=>!x.npc&&!x.out&&x.id!==c.id).map(x=>x.id);
+  return null;
+}
+function useSpecial(me,{t,key}){
+  const c=G.cands[me],n=spNo(c);if(n<0||spWhy(c))return;
+  const ts=spTargets(c);if(ts&&!ts.includes(t))return;
+  const T=ts?G.cands[t]:null;let s='';
+  if(n===0){G.vote.adj[me]=(G.vote.adj[me]||0)-1;s='отменяет один голос против себя'}
+  else if(n===7){G.vote.adj[me]=-99;s='снимает с себя все голоса'}
+  else if(n===1){G.vote.dbl=me;s='удваивает свой голос'}
+  else if(n===2||n===6){const k=n===2?'bag':'health',a=c.card[k];c.card[k]=T.card[k];T.card[k]=a;const r=!!c.rev[k];c.rev[k]=!!T.rev[k];T.rev[k]=r;s=`меняется картой «${LBL[k]}» с ${T.name}`}
+  else if(n===3||n===4){if(!KEYS.includes(key)||key==='special'||T.rev[key])return;T.rev[key]=true;s=`заставляет ${T.name} раскрыть «${LBL[key]}»: ${T.card[key]}`}
+  c.spUsed=true;
+  if(n===5){G.log.push(`Раунд ${G.round}: особое условие! При ничьей решает ${c.name}.`);exile(t);return}
+  G.log.push(`Раунд ${G.round}: особое условие! ${c.name} ${s}.`);
+}
+
+/* ===== экран ===== */
+const app=$('app'),isHost=()=>V&&V.me===V.host;
+const tag=t=>$('phaseTag').textContent=t;
+const sayBtn=id=>`<button class="btn small" data-say="${id}">🔊 Озвучить</button>`;
+const sayTexts={};
+let shownPhase='',mineOpen=true;
+function netDot(){$('net').classList.toggle('on',N.links.some(l=>l.ok));$('leaveBtn').hidden=!N.code;drawWarn()}
+let warnTxt='';
+function drawWarn(){
+  let t='';
+  if(N.code&&!N.links.some(l=>l.ok)&&Date.now()-N.start>7000)t='Нет связи с сервером. Проверьте интернет, попробуйте другую сеть или включите/выключите VPN. Переподключаемся…';
+  else if(V&&hostLost())t='Ведущий не на связи. Пусть откроет игру на своём телефоне — партия продолжится с того же места.';
+  else if(!N.host&&N.pend.length&&Date.now()-N.pend[0].n>2500)t='Отправляем ваш ход…';
+  if(t!==warnTxt){warnTxt=t;$('warn').innerHTML=t?`<div class="warn">${t}</div>`:''}
+}
+const hostBox=(btns,note='')=>isHost()?`<div class="box host"><p class="dim small" style="margin:0 0 10px">Вы ведущий: дальше игру двигаете вы.${note?' '+note:''}</p><div class="row">${btns}</div></div>`:`<p class="dim" style="margin-top:16px">Дальше игру двигает ведущий: ${esc(V.P[V.host].name)}.${note?' '+note:''}</p>`;
+const hb=(k,label,cls='go',x='',dis=false)=>`<button class="btn ${cls}" data-act="${k}" ${x!==''?`data-x="${x}"`:''} ${dis?'disabled':''}>${label}</button>`;
+const namesOf=ids=>ids.map(i=>esc(G.cands[i].name)).join(', ');
+const me=()=>G.cands[V.me];
+
+function render(){
+  drawWarn();
+  if(!N.code){renderHome();return}
+  if(!V){renderWait();return}
+  const p=V.phase,sig=p+(G?G.round+(G.vote?G.vote.again:''):'');
+  const f={ask:renderAsk,busy:renderBusy,full:renderFull,lobby:renderLobby,intro:renderIntro,deal:renderDeal,round:renderRound,vote:renderVote,voteres:renderVoteRes,exile:renderExile,final:renderFinal,epilogue:renderEpilogue}[p];
+  if(p==='ask'&&shownPhase===sig)return;
+  f();
+  if(sig!==shownPhase){shownPhase=sig;closeOv();scrollTo(0,0)}
+}
+function renderHome(){
+  tag('Онлайн');shownPhase='';const last=LS.get('bk_last');
+  app.innerHTML=`<div class="box"><h2>Играем каждый со своего телефона</h2><p class="dim">Один создаёт комнату и кидает ссылку, остальные заходят. Нужно от 4 до 6 игроков. Обсуждать лучше вживую или в общем звонке.</p>
+  <label class="small dim" for="nm">Ваше имя</label><input type="text" id="nm" maxlength="20" autocomplete="off" value="${esc(LS.get('bk_name')||'')}">
+  <div class="row" style="margin-top:14px"><button class="btn go" id="mk">Создать комнату</button></div></div>
+  <div class="box"><h2 style="font-size:22px">Есть код комнаты?</h2><div class="row" style="margin-top:12px"><input type="text" id="cd" maxlength="6" autocomplete="off" autocapitalize="characters" placeholder="Код" aria-label="Код комнаты" style="width:9em;text-transform:uppercase"><button class="btn" id="go">Войти</button></div></div>
+  ${last?`<div class="box"><p style="margin-top:0">Последняя комната: <b>${esc(last)}</b></p><button class="btn" id="bk">Вернуться</button></div>`:''}`;
+  const nm=()=>{const n=$('nm').value.trim();if(n)LS.set('bk_name',n);return n};
+  $('mk').onclick=()=>{const n=nm();if(!n){$('nm').focus();return}createRoom(n)};
+  $('go').onclick=()=>{nm();const c=normCode($('cd').value);if(c)enter(c);else $('cd').focus()};
+  if($('bk'))$('bk').onclick=()=>{nm();enter(last)};
+}
+function renderWait(){
+  tag('Комната '+N.code);const long=Date.now()-N.start>12000;
+  app.innerHTML=`<div class="box"><h2>${long?'Комната не отвечает':'Ищем комнату…'}</h2><p class="dim">${long?`Проверьте код: <b>${esc(N.code)}</b>. У того, кто создал комнату, игра должна быть открыта на экране. Мы продолжаем искать.`:'Обычно это занимает пару секунд.'}</p></div>`;
+}
+function renderAsk(){
+  tag('Комната '+N.code);
+  app.innerHTML=`<div class="box"><h2>Комната ${esc(N.code)}</h2><p class="dim">Уже внутри: ${V.P.map(p=>esc(p.name)).join(', ')}.</p><label class="small dim" for="nm">Ваше имя</label><input type="text" id="nm" maxlength="20" autocomplete="off" value="${esc(LS.get('bk_name')||'')}"><div class="row" style="margin-top:14px"><button class="btn go" id="jn">Войти в игру</button></div></div>`;
+  $('jn').onclick=()=>{const n=$('nm').value.trim();if(!n){$('nm').focus();return}LS.set('bk_name',n);$('jn').disabled=true;$('jn').textContent='Входим…';act('join',n)};
+}
+function renderBusy(){
+  tag('Игра идёт');const off=V.P.map((p,i)=>[p,i]).filter(([p])=>!p.on);
+  app.innerHTML=`<div class="box"><h2>Партия уже идёт</h2>${off.length?`<p>Вы играли и вылетели? Выберите себя:</p><div class="vt">${off.map(([p,i])=>hb('claim',esc(p.name),'',i)).join('')}</div>`:'<p class="dim">Свободных мест нет. Если вы вылетели из партии, подождите секунд двадцать: здесь появится ваше имя.</p>'}</div>`;
+}
+function renderFull(){tag('Мест нет');app.innerHTML='<div class="box"><h2>Комната заполнена</h2><p class="dim">В игре максимум 6 человек.</p></div>'}
+const roomLink=()=>location.href.split('#')[0]+'#'+N.code;
+function renderLobby(){
+  tag('Комната '+N.code);const n=V.P.length;
+  app.innerHTML=`<div class="box"><h2>Комната</h2><div class="code">${esc(N.code)}</div><p class="link">${esc(roomLink())}</p><div class="row"><button class="btn go" id="cp">Скопировать ссылку</button>${navigator.share?'<button class="btn" id="sh">Отправить друзьям</button>':''}</div></div>
+  <div class="box"><h2 style="font-size:22px">Игроки: ${n} из 6</h2>${V.P.map((p,i)=>`<div class="pl"><span class="net ${p.on?'on':''}"></span><b>${esc(p.name)}${i===V.host?' <span class="dim small">ведущий</span>':''}${i===V.me?' <span class="ok small">это вы</span>':''}</b>${isHost()&&i!==V.me?hb('kick','Убрать','small',i):''}</div>`).join('')}
+  <p class="dim small">Ведущий добавит ещё двух кандидатов-NPC. ${n>=4?`Мест в бункере: ${n-2}.`:`Нужно ещё игроков: ${4-n}.`}</p></div>
+  ${hostBox(hb('start','Начать игру','go','',n<4),'Держите игру открытой на экране: партия хранится у вас.')}`;
+  $('cp').onclick=async()=>{try{await navigator.clipboard.writeText(roomLink());$('cp').textContent='✓ Скопировано'}catch(e){$('cp').textContent='Выделите ссылку выше и скопируйте'}};
+  if($('sh'))$('sh').onclick=()=>navigator.share({title:'Бункер по подписке',text:'Заходи в бункер, код '+N.code,url:roomLink()}).catch(()=>{});
+}
+function renderIntro(){
+  tag('Пролог');const t=introText();sayTexts.intro=t;
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>Пролог</h2>${sayBtn('intro')}</div><p class="story">${esc(t)}</p></div>${hostBox(hb('deal','Раздать карточки'))}`;
+}
+const chip=(c,k)=>`<div class="trait"><b>${LBL[k]}</b><span>${esc(c.card[k])}</span></div>`;
+function mineHTML(canRev){
+  const c=me(),why=spWhy(c);
+  return `<details class="box mine" id="mine" ${mineOpen?'open':''}><summary><h2>Моя карточка: ${esc(c.name)}</h2></summary>${KEYS.filter(k=>k!=='special').map(k=>`<div class="trait"><b>${LBL[k]}</b><span>${esc(c.card[k])}</span>${c.rev[k]?'<span class="ok small">видят все</span>':canRev&&!c.out?`<button class="btn small" data-rev="${k}">Раскрыть</button>`:'<span class="dim small">скрыто</span>'}</div>`).join('')}
+  <div class="bcard"><b>Особое условие:</b> ${esc(c.card.special)}<div class="row" style="margin-top:10px">${why?`<span class="dim small">${esc(why[0].toUpperCase()+why.slice(1))}.</span>`:'<button class="btn small go" data-sp="1">Применить</button>'}</div></div>
+  <div class="secret"><b>Тайное задание:</b> ${esc(c.goal)}</div>
+  ${c.infected?'<div class="secret"><b>🦠 Ты заражён(а).</b> Никто об этом не знает. Попади в бункер — и он станет твоим. Никому не признавайся.</div>':''}
+  <p class="dim small">Эту карточку видите только вы. Нажмите на заголовок, чтобы спрятать её от соседей.</p></details>`;
+}
+function boardHTML(){
+  return `<div class="box"><h2 style="font-size:22px">Кандидаты</h2><div class="grid2">${G.cands.map((c,i)=>{const ks=KEYS.filter(k=>k!=='special'),h=ks.filter(k=>!c.rev[k]).length;return `<div class="pc ${c.out?'out':''}"><h3>${esc(c.name)}${c.npc?'<span class="npcb">NPC</span>':''}</h3>${c.out?'<p class="small" style="margin:0;color:var(--red)">За дверью</p>':''}${!c.npc&&!V.P[i].on?'<p class="small dim" style="margin:0">не в сети</p>':''}${ks.filter(k=>c.rev[k]).map(k=>chip(c,k)).join('')}${h?`<p class="dim small" style="margin:8px 0 0">Скрыто карт: ${h}</p>`:''}</div>`}).join('')}</div></div>`;
+}
+const logHTML=()=>G.log.length?`<details class="box" id="lg" ${logOpen?'open':''}><summary><h2>Хроника</h2></summary><p class="small">${G.log.slice().reverse().map(esc).join('<br>')}</p></details>`:'';
+let logOpen=false;
+function renderDeal(){
+  tag('Раздача');const left=humans().filter(c=>!c.seen);mineOpen=true;
+  app.innerHTML=`${mineHTML(false)}<div class="row" style="margin-top:16px">${me().seen?'<span class="ok">✓ Вы готовы.</span>':hb('seen','Я прочитал(а)')}</div>
+  <p class="dim">${left.length?'Ещё читают: '+left.map(c=>esc(c.name)).join(', '):'Все готовы.'}</p>${hostBox(hb('r1',left.length?'Начать, не дожидаясь всех':'Раунд 1',left.length?'':'go'))}`;
+}
+function eventHTML(k){
+  let h={mob:mobHTML,shop:shopHTML,exam:examHTML,poo:pooHTML,mom:momHTML}[k]();const m=G[k];
+  if(m.done)return h;
+  const jury=m.stage==='exam'||m.stage==='excuse',mine=m.id===V.me;
+  if(jury?mine:!mine){
+    h=h.replace(new RegExp(`<button[^>]*data-${k}=[^>]*>.*?</button>`,'g'),'').replace(/<\/div>$/,`<p class="dim">${jury?'Отвечайте вслух. Решают остальные игроки.':'Ждём, что выберет '+esc(G.cands[m.id].name)+'.'}</p></div>`);
+  }
+  if(jury)h=h.replace(/<\/div>$/,`<p class="dim small">Решает большинство. Проголосовали: ${m.n||0} из ${humans().length-1}.${m.my!==undefined?' Ваш голос принят.':''}</p></div>`);
+  if(isHost())h=h.replace(/<\/div>$/,`<p style="margin:10px 0 0">${hb('auto','Игрок не отвечает — решить случайно','small')}</p></div>`);
+  return h;
+}
+function renderRound(){
+  const r=G.round,tw=G.twistText[r],isVote=G.voteRounds.includes(r),ev=curEv();tag('Раунд '+r+' из '+ROUNDS);
+  sayTexts.round=`Раунд ${r}. Открывается новая часть бункера. ${G.bunker[r-1]} ${G.events[r-1]} `+(tw?'Внезапно! '+tw+' ':'')+(G.npcLines[r]||[]).join(' ')+(isVote?' В конце раунда — голосование.':'');
+  const task=r===1?'Все раскрывают карту «Профессия» и за 30 секунд объясняют, чем полезны.':'Каждый раскрывает одну любую карту и за 30 секунд защищает себя. Потом — минута общего спора.';
+  const left=active().filter(c=>!c.npc&&!G.did[c.id]).map(c=>c.id);
+  const parts=G.bunker.map((b,i)=>`<li style="${G.lost.includes(i)?'text-decoration:line-through;opacity:.5':''}">${esc(b)}</li>`).join('');
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>Раунд ${r} из ${ROUNDS}</h2>${sayBtn('round')}</div>
+  <div class="bcard"><b>Бункер, часть ${r}:</b> ${esc(G.bunker[r-1])}</div>
+  <p class="story" style="margin-top:12px">${esc(G.events[r-1])}</p>
+  ${tw?`<div class="secret" style="font-size:17px"><b>⚠️ Внезапно!</b> ${esc(tw)}</div>`:''}
+  ${EV.filter(k=>G[k]&&G[k].r===r).map(eventHTML).join('')}
+  ${(G.npcLines[r]||[]).map(l=>`<div class="npcline">${esc(l)}</div>`).join('')}
+  <p style="margin-top:14px"><b>Задание раунда:</b> ${task} ${isVote?'<b style="color:var(--red)">В конце раунда — голосование.</b>':'<span class="dim">Голосования в этом раунде нет.</span>'}</p>
+  <p class="${left.length?'dim':'ok'}">${left.length?'Ещё не раскрылись: '+namesOf(left):'Все раскрылись.'}</p>${me().out?'<p class="dim">Вы за дверью: карты больше не раскрываете, но голосуете.</p>':''}</div>
+  ${mineHTML(true)}
+  ${hostBox(ev?'<span class="dim">Сначала решите внезапное событие выше.</span>':isVote?hb('tovote','К голосованию','red'):hb('next',r>=ROUNDS?'К финалу':'Раунд '+(r+1),'go',r))}
+  ${boardHTML()}
+  <div class="box"><h2 style="font-size:22px">Что известно о бункере</h2><ol style="margin:8px 0 0;padding-left:22px">${parts}</ol></div>${logHTML()}`;
+}
+function renderVote(){
+  const v=G.vote,m=V.me;tag(v.again?'Переголосование':'Голосование');
+  const wait=v.voters.filter(i=>!v.voted.includes(i)),can=v.voters.includes(m)&&!v.voted.includes(m);
+  app.innerHTML=`<div class="box"><h2>${v.again?'Переголосование':'Тайное голосование'}</h2><p class="dim">${v.again?'Ничья! Дайте кандидатам последнее слово, 30 секунд. ':''}Голосуют все игроки, включая изгнанных.</p>
+  ${can?`<h3>Кого изгнать?</h3><div class="vt">${v.targets.filter(t=>t!==m).map(t=>`<button class="btn" data-vote="${t}">${esc(G.cands[t].name)}</button>`).join('')}</div>`:v.voted.includes(m)?`<p class="ok">✓ Ваш голос принят: ${esc(G.cands[v.my].name)}.</p>`:'<p class="dim">В этом голосовании вы не голосуете.</p>'}
+  <p class="dim">Проголосовали: ${v.voted.length} из ${v.voters.length}.${wait.length?' Ждём: '+namesOf(wait)+'.':''}</p></div>${isHost()?hostBox(hb('endvote','Завершить, не дожидаясь всех','red')):''}${boardHTML()}`;
+}
+function renderVoteRes(){
+  tag('Итоги голосования');const t=G.vote.tally,max=Math.max(...Object.values(t),1),top=leaders(t);
+  app.innerHTML=`<div class="box"><h2>Итоги</h2>${Object.keys(t).map(id=>`<div class="res"><b>${esc(G.cands[id].name)}</b><div class="bar" style="width:${t[id]/max*100}%"></div><span>${t[id]}</span></div>`).join('')}
+  ${Object.keys(G.vote.plus||{}).length?'<p class="small">В счёт уже включены голоса за события раунда.</p>':''}
+  <p class="dim">${top.length===1?'Больше всего голосов: '+namesOf(top)+'.':'Ничья: '+namesOf(top)+'.'} Есть особое условие на голосование? Применяйте сейчас, пока ведущий не объявил решение.</p></div>
+  ${hostBox(top.length===1?hb('verdict','Изгнать: '+namesOf(top),'red'):G.vote.again?hb('verdict','Ничья снова — жребий','red'):hb('verdict','Ничья — переголосование'))}${mineHTML(false)}${logHTML()}`;
+}
+function renderExile(){
+  const c=G.cands[G.exiled.id];tag('Изгнание');sayTexts.exile=G.exiled.line;
+  app.innerHTML=`<div class="box"><h2>Изгнан(а): ${esc(c.name)}</h2><p class="story">${esc(G.exiled.line)}</p>${c.npc?`<p class="dim">Карточка NPC открыта:</p>${KEYS.map(k=>chip(c,k)).join('')}`:''}<div class="row" style="margin-top:12px">${sayBtn('exile')}</div></div>${hostBox(hb('cont','Дальше'))}`;
+}
+const listNames=a=>a.map(c=>c.name).join(', ').replace(/, ([^,]*)$/,' и $1');
+function renderFinal(){
+  tag('Финал');const in_=active(),s=G.surv;
+  sayTexts.final=`Гермодверь закрывается. Внутри: ${listNames(in_)}. Прошло три месяца. ${G.threat}`;
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>Дверь закрыта</h2>${sayBtn('final')}</div>
+  <p class="story">Внутри: <b>${esc(listNames(in_))}</b>. Прошло три месяца.</p><div class="bcard"><b>Угроза:</b> ${esc(G.threat)}</div>
+  <p>Справятся ли выжившие с такими картами и таким бункером? Обсудите и проголосуйте. Голосуют все, включая изгнанных.</p>
+  <div class="row">${hb('surv',`${s.my===true?'✓ ':''}Справятся: ${s.yes}`,'go','1')}${hb('surv',`${s.my===false?'✓ ':''}Не справятся: ${s.no}`,'red','0')}</div></div>
+  ${hostBox(hb('ep','Эпилог'),`Проголосовали ${s.yes+s.no} из ${V.P.length}.`)}
+  <div class="box"><h2 style="font-size:22px">Выжившие</h2><div class="grid2">${in_.map(c=>`<div class="pc"><h3>${esc(c.name)}</h3>${KEYS.filter(k=>k!=='special').map(k=>chip(c,k)).join('')}</div>`).join('')}</div></div>
+  <div class="box"><h2 style="font-size:22px">Бункер</h2><ol style="margin:8px 0 0;padding-left:22px">${G.bunker.map((b,i)=>`<li style="${G.lost.includes(i)?'text-decoration:line-through;opacity:.5':''}">${esc(b)}</li>`).join('')}</ol></div>`;
+}
+function renderEpilogue(){
+  tag('Эпилог');const in_=active(),inf=G.cands.find(c=>c.infected),infIn=!inf.out,ok=G.surv.yes>G.surv.no;let t;
+  if(infIn)t=`Через месяц у ${inf.name} начался странный кашель. Никто не обратил внимания. Через два месяца бункер на ${W.pers[G.seats]} стал склепом на ${W.pers[G.seats]}. ${inf.name} был заражён с самого начала. Маркетплейс прислал уведомление: «Ваш отзыв очень важен для нас».`;
+  else if(ok)t=`Два года спустя гермодверь открылась. ${in_.map(c=>c.name).join(', ').replace(/, ([^,]*)$/,' и $1')} вышли на поверхность — живые, злые и очень уставшие друг от друга. Небо снова голубое. Первое, что они увидели, — курьера: «Ваш заказ: бункер на ${W.num[G.cands.length]} персон. Распишитесь». А заражённым, к слову, был ${inf.name}${inf.npc?' — его выгнали, и правильно сделали':' — и его вовремя выставили за дверь'}.`;
+  else t=`Угроза оказалась сильнее. Бункер затих. Где-то наверху ветер гоняет купон «минус десять процентов на следующий апокалипсис». Хорошая новость: заражённый, ${inf.name}, в бункер не попал. Плохая: это уже неважно.`;
+  const mz=G.cands.find(c=>c.mobilized);if(mz)t+=` P.S. ${mz.name} вернулся с периметра через два года — с медалью, обмороженными ушами и без бункера.`;
+  sayTexts.ep=t;const win=!infIn&&ok;
+  app.innerHTML=`<div class="box"><div class="row" style="justify-content:space-between"><h2>${win?'Человечество выжило':'Конец'}</h2>${sayBtn('ep')}</div><p class="story">${esc(t)}</p><p><b>${win?'Победа: '+esc(listNames(in_)):'Победителей нет. Только выводы.'}</b></p></div>
+  <div class="box"><h2 style="font-size:22px">Тайные задания</h2><p class="dim">Каждый признаётся честно: выполнил или нет.</p>${humans().map(c=>`<div class="trait"><b>${esc(c.name)}</b><span>${esc(c.goal)} <br>${c.id===V.me?hb('goal',G.goalsDone[c.id]?'✓ выполнено':'Отметить выполненным','small'):G.goalsDone[c.id]?'<span class="ok">✓ выполнено</span>':'<span class="dim">не выполнено</span>'}</span></div>`).join('')}</div>
+  ${hostBox(hb('again','Сыграть ещё раз')+hb('lobby','Вернуться в комнату',''))}
+  <div class="box"><h2 style="font-size:22px">Все карточки</h2><div class="grid2">${G.cands.map(c=>`<div class="pc"><h3>${esc(c.name)}${c.npc?'<span class="npcb">NPC</span>':''}${c.infected?' 🦠':''}</h3>${KEYS.map(k=>chip(c,k)).join('')}</div>`).join('')}</div></div>`;
+}
+
+/* ===== окна и нажатия ===== */
+function closeOv(){$('ov').classList.remove('on');$('ovBody').innerHTML=''}
+function ask(title,text,yes,fn,cls='go'){
+  $('ovBody').innerHTML=`<h2>${title}</h2><p>${text}</p><div class="row"><button class="btn ${cls}" id="yes">${yes}</button><button class="btn" id="no">Отмена</button></div>`;
+  $('ov').classList.add('on');$('no').onclick=closeOv;$('yes').onclick=()=>{closeOv();fn()};
+}
+function choose(title,opts,fn){
+  $('ovBody').innerHTML=`<h2>${title}</h2><div class="vt">${opts.map(([l],i)=>`<button class="btn" data-o="${i}">${esc(l)}</button>`).join('')}</div><button class="btn" id="no" style="margin-top:14px">Отмена</button>`;
+  $('ov').classList.add('on');$('no').onclick=closeOv;
+  $('ovBody').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{closeOv();fn(opts[+b.dataset.o][1])});
+}
+function specialUI(){
+  const c=me(),n=spNo(c),ts=spTargets(c),nm=ts&&ts.map(i=>[G.cands[i].name,i]);
+  if(!ts)return ask('Применить особое условие?',esc(c.card.special)+'. Сработает один раз, увидят все.','Применить',()=>act('sp',{}));
+  choose(esc(c.card.special),nm,t=>{
+    if(n!==3&&n!==4)return act('sp',{t});
+    const T=G.cands[t];choose('Какую карту раскрыть?',KEYS.filter(k=>k!=='special'&&!T.rev[k]).map(k=>[LBL[k],k]),key=>act('sp',{t,key}));
+  });
+}
+document.addEventListener('toggle',e=>{if(e.target.id==='mine')mineOpen=e.target.open;if(e.target.id==='lg')logOpen=e.target.open},true);
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+  if(d.say)return say(sayTexts[d.say]||'');
+  if(d.rev){const k=d.rev;return ask(`Раскрыть «${LBL[k]}»?`,`Все увидят: <b>${esc(me().card[k])}</b>`,'Раскрыть всем',()=>act('rev',k))}
+  if(d.sp)return specialUI();
+  if(d.vote){const t=+d.vote;return ask('Изгнать: '+esc(G.cands[t].name)+'?','Голос тайный, изменить его нельзя.','Проголосовать',()=>act('vote',t),'red')}
+  for(const k of EV)if(d[k])return act('ev',{e:k,c:{pass:1,ok:1,fail:0,bad:0}[d[k]]??d[k]});
+  if(d.act){
+    const x=d.x===undefined?undefined:d.act==='surv'?d.x==='1':+d.x;
+    if(d.act==='endvote')return ask('Завершить голосование?','Кто не успел, останется без голоса.','Завершить',()=>act('endvote'),'red');
+    act(d.act,x);
+  }
+});
+$('voiceBtn').onclick=()=>{
+  loadV();const ru=voices.filter(v=>/^ru/i.test(v.lang)),cur=voice();
+  $('ovBody').innerHTML=`<h2>Голос ведущего</h2><p class="dim">Звучит только на этом устройстве.</p>${ru.length?`<select id="vsel" style="width:100%">${ru.map(v=>`<option ${cur&&cur.name===v.name?'selected':''}>${esc(v.name)}</option>`).join('')}</select>`:'<p class="dim">Русских голосов на этом устройстве не найдено.</p>'}<div class="row" style="margin-top:14px"><button class="btn go" id="tst">Проверить</button><button class="btn" id="no">Закрыть</button></div>`;
+  $('ov').classList.add('on');$('no').onclick=closeOv;
+  if($('vsel'))$('vsel').onchange=e=>{try{localStorage.setItem('bk_voice',e.target.value)}catch(x){}};
+  $('tst').onclick=()=>say('Внимание. Говорит бункер. Проверка связи.');
+};
+$('leaveBtn').onclick=()=>ask('Выйти из комнаты?',N.host?'Вы ведущий: пока вас нет, игра у всех стоит. Вернуться можно с этого же устройства по кнопке на главной.':'Вернуться можно по той же ссылке.','Выйти',async()=>{
+  if(!N.host&&V&&V.phase==='lobby'){act('exit');await new Promise(r=>setTimeout(r,400))}
+  N.links.forEach(l=>l.close());history.replaceState(null,'',location.pathname+location.search);location.reload();
+},'red');
+
+/* ===== вход ===== */
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const normCode=s=>{const c=String(s).toUpperCase().replace(/[^A-Z0-9]/g,'');return c.length===6?c:''};
+async function createRoom(name){
+  const code=[...crypto.getRandomValues(new Uint8Array(6))].map(b=>ABC[b%ABC.length]).join('');
+  S={code,host:N.uid,v:0,P:[{uid:N.uid,name}],acks:{},G:null};await connect(code,true);commit();
+}
+async function enter(code){
+  const h=LS.get('bk_host_'+code);V=G=null;
+  if(h&&h.host===N.uid){S=h;await connect(code,true);commit()}
+  else{S=null;await connect(code,false);render()}
+}
+setInterval(()=>{
+  if(!N.code)return;N.links.forEach(l=>l.tick());
+  if(N.host){if(S.P.map(p=>online(p.uid)).join()!==S.shown)commit()}
+  else if(!V)renderWait();
+  drawWarn();
+},1000);
+let beat=0;setInterval(()=>{if(!N.code||N.host)return;beat++;if(N.pend.length||!V||beat%3===0)hello()},1700);
+setInterval(()=>{if(N.host)send('b',{t:'beat'})},5000);
+/* не даём экрану погаснуть и быстро возвращаемся после блокировки */
+let wl=null;const awake=async()=>{if(N.code&&!wl&&navigator.wakeLock&&document.visibilityState==='visible')try{wl=await navigator.wakeLock.request('screen');wl.addEventListener('release',()=>wl=null)}catch(e){}};
+document.addEventListener('click',awake);
+const back=()=>{if(document.visibilityState!=='visible'||!N.code)return;if(!N.host)N.start=Date.now();N.links.forEach(l=>l.wake());hello();awake()};
+document.addEventListener('visibilitychange',back);addEventListener('online',back);
+addEventListener('hashchange',()=>{const c=normCode(location.hash);if(c&&c!==N.code)location.reload()});
+identity().then(()=>{const c=normCode(location.hash);if(c)enter(c);else render()});
+}
+</script>
+</body>
+</html>
